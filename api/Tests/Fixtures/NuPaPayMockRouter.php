@@ -26,8 +26,9 @@ if (!is_array($data) || strpos(isset($_SERVER['CONTENT_TYPE']) ? $_SERVER['CONTE
 }
 $merchant = isset($data['merchantNo']) ? $data['merchantNo'] : (isset($data['merchNo']) ? $data['merchNo'] : '');
 if ($path === '/api/xd/collectionOrder') {
+    $expectedBank = strpos($merchant, 'bank-check-') === 0 ? substr($merchant, strlen('bank-check-')) : 'IDRBANK004';
     if (!in_array($data['transactionType'], ['0403', '0407'], true) || $data['isCashier'] !== false
-        || $data['bankCode'] !== 'PAY' || $data['orderAmount'] !== '10000.00' || $data['phone'] !== '6281234567890'
+        || $data['bankCode'] !== $expectedBank || $data['orderAmount'] !== '10000.00' || $data['phone'] !== '6281234567890'
         || $data['payCardNo'] !== '081234567890' || $data['payName'] !== 'Fixture User'
         || strpos($data['notifyUrl'], 'Pay_NuPaPayIdr') === false) {
         outputJson(['success' => false, 'code' => 500, 'message' => 'mock: payin fields invalid']);

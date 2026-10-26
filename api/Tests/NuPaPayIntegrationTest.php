@@ -124,11 +124,19 @@ namespace {
 
     $GLOBALS['mockUrl'] = isset($argv[2]) ? $argv[2] : '';
     $GLOBALS['testMerchant'] = isset($argv[1]) && strpos($argv[1], 'qr-only') !== false ? 'qr-only' : 'fixture';
+    if (isset($argv[4])) $GLOBALS['testMerchant'] = $argv[4];
+    $payinExtends = ['real_name' => 'Fixture User', 'bank_number' => '081234567890', 'bank_name' => isset($argv[3]) ? $argv[3] : '9006'];
+    if ($payinExtends['bank_name'] === '__missing__') unset($payinExtends['bank_name']);
+    elseif ($payinExtends['bank_name'] === '__array__') $payinExtends['bank_name'] = ['invalid'];
     $GLOBALS['testInput'] = ['request.pay_orderid' => 'downstream-fixture', 'request.pay_productname' => 'Fixture',
-        'request.pay_extends' => base64_encode(json_encode(['real_name' => 'Fixture User', 'bank_number' => '081234567890', 'bank_name' => '9115']))];
+        'request.pay_extends' => base64_encode(json_encode($payinExtends))];
     if (isset($argv[1]) && strpos($argv[1], 'payin-') === 0) {
         $controller = strpos($argv[1], 'dana') !== false ? new \Pay\Controller\NuPaPayIdrDanaController() : new \Pay\Controller\NuPaPayIdrQrisController();
-        $controller->Pay(['userid' => 3]);
+        try {
+            $controller->Pay(['userid' => 3]);
+        } catch (\RuntimeException $exception) {
+            echo json_encode(['status' => 'error', 'msg' => $exception->getMessage()]);
+        }
         exit;
     }
 
@@ -159,6 +167,15 @@ namespace {
             $result = json_decode(childProcess([PHP_BINARY, __FILE__, 'payin-' . $channel, $mockUrl]), true);
             check(is_array($result) && $result['status'] === 'success', $channel . ' JSON/boolean/signature/fields');
             check($result['H5_url'] === 'https://cashier.example.test/' . $type && $result['amount'] === '10000.00', $channel . ' transaction type/currency units');
+            foreach (['9002' => 'IDRBANK001', '9164' => 'IDRBANK019', 'IDRBANK156' => 'IDRBANK156', 'BANK BCA' => 'IDRBANK004'] as $bank => $expected) {
+                $mapped = json_decode(childProcess([PHP_BINARY, __FILE__, 'payin-' . $channel, $mockUrl, (string)$bank, 'bank-check-' . $expected]), true);
+                check($mapped['status'] === 'success', $channel . ' bank_name maps to signed bankCode: ' . $bank);
+            }
+            foreach (['__missing__', '__array__', 'unknown-bank', 'PAY', 'IDRBANK101'] as $bank) {
+                $invalid = json_decode(childProcess([PHP_BINARY, __FILE__, 'payin-' . $channel, $mockUrl, $bank]), true);
+                check($invalid['status'] === 'error' && $invalid['msg'] === '缺少或不支持pay_extends.bank_name中的银行编号',
+                    $channel . ' rejects bank_name before submitting: ' . $bank);
+            }
         }
         $result = json_decode(childProcess([PHP_BINARY, __FILE__, 'payin-qris-qr-only', $mockUrl]), true);
         check($result['status'] === 'success' && strpos($result['H5_url'], 'qrcode=000201%26test%3DQR%2F') !== false, 'QR-only fallback encodes QR data');

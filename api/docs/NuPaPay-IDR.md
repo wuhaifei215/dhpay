@@ -30,10 +30,10 @@
 代收沿用 `/Pay_Create_payinIDR.html`，`pay_extends` 为 JSON 的 base64：
 
 ```json
-{"real_name":"John Doe","bank_number":"081234567890","bank_name":"9115","phone":"6281234567890"}
+{"real_name":"John Doe","bank_number":"081234567890","bank_name":"9006","phone":"6281234567890"}
 ```
 
-`phone` 未传时从 `bank_number` 读取。支持 `08...`、`628...` 和 `+628...` 格式，发送给上游时统一为 `628...`。`bankCode` 固定为 `PAY`，不把对外银行编号发送给这两条钱包/扫码代收。
+`phone` 未传时从 `bank_number` 读取。支持 `08...`、`628...` 和 `+628...` 格式，发送给上游时统一为 `628...`。两条代收均读取 `bank_name`，按银行表映射后作为上游 `bankCode` 参与签名和请求，例如 `9006 → IDRBANK004`（BCA）、`9002 → IDRBANK001`（Mandiri）。也支持表内原始银行编码和完整银行名称。缺失或不支持的银行编号会直接报错，不默认传 `PAY`。
 
 代付沿用 `/Payment_CreateDF_payoutIDR.html`，`type=Bank`。`bankname` 支持对外银行编号（如 BCA 的 `9006`）、上游原始编码（如 `IDRBANK004`）或银行表中的完整名称。控制器内收录 245 个上游银行编码及 144 个对外编号映射；未支持的银行/钱包类型会明确拒绝。
 

@@ -7,6 +7,8 @@ class NuPaPayIdrDFController extends PaymentController
     private const CREATE_PATH = '/api/xd/paymentOrder';
     private const QUERY_PATH = '/api/xd/queryDfOrder';
     private const BALANCE_PATH = '/api/xd/balanceQuery';
+    private const PAYOUT_PHONE = '89619931028';
+    private const PAYOUT_EMAIL = 'user@example.com';
 
     private $code = 'NuPaPayIdrDF';
 
@@ -423,16 +425,6 @@ class NuPaPayIdrDFController extends PaymentController
         if ($bankCode === '') {
             return ['status' => 3, 'msg' => '不支持该银行编号'];
         }
-        $extends = isset($data['extends']) && is_array($data['extends']) ? $data['extends']
-            : json_decode(isset($data['extends']) ? (string)$data['extends'] : '', true);
-        $extends = is_array($extends) ? $extends : [];
-        // CreateDF已将base64扩展参数解码为JSON；APPID/APPSECRET可配置固定phone/email。
-        $phone = $this->normalizePhone(isset($extends['phone']) ? $extends['phone'] : (isset($config['appid']) ? $config['appid'] : ''));
-        $email = isset($extends['email']) ? $extends['email'] : (isset($config['appsecret']) ? $config['appsecret'] : '');
-        $email = is_string($email) ? trim($email) : '';
-        if ($phone === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            return ['status' => 0, 'msg' => '需要extends.phone/email，或在通道APPID/APPSECRET配置联系电话和邮箱'];
-        }
         if (empty($data['orderid']) || empty($data['banknumber']) || empty($data['bankfullname'])
             || !isset($data['money']) || !$this->validAmount($data['money']) || bccomp((string)$data['money'], '0', 2) <= 0) {
             return ['status' => 0, 'msg' => '缺少有效的订单号、金额、收款账号或姓名'];
@@ -449,8 +441,8 @@ class NuPaPayIdrDFController extends PaymentController
             'bankAccount' => (string)$data['banknumber'],
             'bankCode' => $bankCode,
             'payeeName' => (string)$data['bankfullname'],
-            'phone' => $phone,
-            'email' => $email,
+            'phone' => self::PAYOUT_PHONE,
+            'email' => self::PAYOUT_EMAIL,
             'notifyUrl' => $notifyUrl,
             'transactionType' => 'PAY',
         ];
@@ -643,15 +635,6 @@ AAA;
     private function validAmount($amount)
     {
         return is_scalar($amount) && preg_match('/^\d+(?:\.\d{1,2})?$/D', (string)$amount);
-    }
-
-    private function normalizePhone($phone)
-    {
-        if (!is_scalar($phone)) return '';
-        $phone = preg_replace('/[\s()-]+/', '', trim((string)$phone));
-        if (strpos($phone, '+') === 0) $phone = substr($phone, 1);
-        if (strpos($phone, '08') === 0) $phone = '62' . substr($phone, 1);
-        return preg_match('/^628\d{7,12}$/D', $phone) ? $phone : '';
     }
 
     private function findOrder($orderid)

@@ -486,12 +486,8 @@ class NuPaPayIdrDFController extends PaymentController
         $message = '';
         if (!$order || !$config) {
             $message = '本地订单或代付配置不存在/通道不匹配';
-        } elseif ($this->verifyNotifyIp(isset($config['notifyip']) ? $config['notifyip'] : '', $orderid) !== true) {
-            $message = 'IP异常:' . $this->getClientIp();
-        } elseif (!isset($response['code']) || (string)$response['code'] !== '0') {
-            $message = '回调code异常';
-        } elseif (!$this->validOrderData($data, $order, $config, 'merchOrderNo')) {
-            $message = '回调验签、商户号、订单号或金额校验失败';
+        } elseif (!$this->verifySign($data, $config['signkey'])) {
+            $message = '回调验签失败';
         } else {
             $mapped = $this->mapState($data);
             if ($mapped['status'] === 1) {
@@ -590,7 +586,7 @@ AAA;
 
     private function mapState(array $data)
     {
-        switch ((string)$data['orderState']) {
+        switch (isset($data['orderState']) ? (string)$data['orderState'] : '') {
             case '0': return ['status' => 2, 'msg' => '代付成功'];
             case '1': return ['status' => 3, 'msg' => '代付失败', 'remark' => isset($data['msg']) && is_string($data['msg']) ? $data['msg'] : ''];
             case '2': return ['status' => 1, 'msg' => '代付处理中'];

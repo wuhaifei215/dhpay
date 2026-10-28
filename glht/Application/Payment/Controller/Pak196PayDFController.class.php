@@ -20,7 +20,7 @@ class Pak196PayDFController extends PaymentController
         // CITIBANK、MODEL_BANK 未列入 196pay 支持的银行列表。
         $bankCodeMap = [
             'JAZZCASH'    => 'Mobilink Microfinance Bank Limited',
-            'EASYPAISA'   => 'Easypaisa Bank Limited',
+            'EASYPAISA'   => 'Easypaisa',
             'DIB_PAK'     => 'Dubai Islamic Bank',
             'ALLIED'      => 'Allied Bank',
             'ALBARAKA'    => 'Al Baraka Bank',

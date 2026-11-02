@@ -16,28 +16,37 @@ class G196PayDFController extends PaymentController
     //代付提交
     public function PaymentExec($data, $config)
     {
+        $url = $config['exec_gateway'] . '/php/gcash/api/v2/dfApi';
         if($data['type'] == 'Gcash'){
-            $url = $config['exec_gateway'] . '/php/gcash/api/v2/dfApi';
+            $withdrawalType = 1;
+            $type = $data['type'];
         } elseif ($data['type'] == 'Maya'){
-            $url = $config['exec_gateway'] . '/php/maya/api/v2/dfApi';
-            // } elseif ($data['type'] == 'Bank'){
-            //     $type = $data['bankname'];
+            $withdrawalType = 2;
+            $type = 'paymaya';
+        } elseif ($data['type'] == 'Bank'){
+            // $url = $config['exec_gateway'] . '/php/maya/api/v2/dfApi';
+            $withdrawalType = 2;
+            $type = $data['bankname'];
+            if (!$type || $type =='') {
+                return ['status' => 3, 'msg' => '该银行不支持！' . $data['bankname']];
+            }
         } else {
             $return = ['status' => 3, 'msg' => '支付类型错误'];
             return $return;
         }
         $post_data = array(
             "merId" => $config['mch_id'], //商户号
-            "merNo" => $data['orderid']?$data['orderid']:$data['out_trade_no'], //订单号
+            "merNo" => $data['orderid'], //订单号
             "amount" => intval($data['money']),  //提现金额
             "notifyUrl" => 'https://' . C('NOTIFY_DOMAIN') . "/Payment_" . $this->code . "_notifyurl.html",      //异步通知地址
             'timestamp'=>time(),
             'channelCategory'=> 2,       //通道分类 1：个码 2：原生
             "accountName" => $data['bankfullname'],  //姓名
             "receivingAccount" => $data['banknumber'],    //账号
-            "withdrawalType" => 1,    //代付（提现）类型 1、同类型转（Gcash转Gcash） 2、转银行卡(Gcash转其他银行)
-            'withdrawalBankCode' =>$data['type'],
+            "withdrawalType" => $withdrawalType,    //代付（提现）类型 1、同类型转（Gcash转Gcash） 2、转银行卡(Gcash转其他银行)
+            'withdrawalBankCode' =>$type,
         );
+
         $post_data["sign"] = $this->get_sign($post_data, $config['signkey']);
         log_place_order($this->code, $data['orderid'] . "----提交", json_encode($post_data, JSON_UNESCAPED_UNICODE));    //日志
         log_place_order($this->code, $data['orderid'] . "----提交地址", $url);    //日志
@@ -51,11 +60,11 @@ class G196PayDFController extends PaymentController
 
         try{
 
-//            $redis = $this->redis_connect();
-//            $userdfpost = $redis->get('userdfpost_' . $data['out_trade_no']);
-//            $userdfpost = json_decode($userdfpost,true);
-//
-//            logApiAddPayment('商户提交', __METHOD__, $data['orderid'], $data['out_trade_no'], '/', $userdfpost, [], '0', '0', '1', '2');
+            $redis = $this->redis_connect();
+            $userdfpost = $redis->get('userdfpost_' . $data['out_trade_no']);
+            $userdfpost = json_decode($userdfpost,true);
+
+            logApiAddPayment('商户提交', __METHOD__, $data['orderid'], $data['out_trade_no'], '/', $userdfpost, [], '0', '0', '1', '2');
 
             // 结束并输出执行时间
             $endTime = microtime(TRUE);
@@ -70,7 +79,7 @@ class G196PayDFController extends PaymentController
                 $return = ['status' => 1, 'msg' => '申请正常'];
                 break;
             default:
-                $return = ['status' => 0, 'msg' => $result['msg']];
+                $return = ['status' => 0, 'msg' => $result['info']];
 //                $return = ['status' => 3, 'msg' => '申请失败--'. $result['msg']];
                 break;
         }
@@ -99,21 +108,12 @@ class G196PayDFController extends PaymentController
         }
 
         $config = M('pay_for_another')->where(['code' => $this->code,'id'=>$Order['df_id']])->find();
-
         //验证IP白名单
-        if (isset($_SERVER['HTTP_X_FORWARDED_FOR']) && $_SERVER['HTTP_X_FORWARDED_FOR']) {
-            $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
-        } elseif (isset($_SERVER['REMOTE_ADDR']) && $_SERVER['REMOTE_ADDR']) {
-            $ip = $_SERVER['REMOTE_ADDR'];
-        } else {
-            $ip = getRealIp();
-        }
-        $check_re = checkNotifyurlIp($ip, $config['notifyip']);
-        if ($check_re !== true) {
-            log_place_order($this->code . '_notifyurl', $orderid . "----IP异常", $ip.'==='.$config['notifyip']);    //日志
-            $json_result = "IP异常:" . $ip.'==='.$config['notifyip'];
+        if ($this->verifyNotifyIp($config['notifyip'], $orderid) !== true) {
+            log_place_order($this->code . '_notifyurl', $orderid . "----IP异常", $this->getClientIp().'==='.$config['notifyip']);    //日志
+            $json_result = "IP异常:" . $this->getClientIp().'==='.$config['notifyip'];
             try{
-                logApiAddNotify($orderid, 1, $_REQUEST, $json_result);
+                logApiAddNotify($orderid, 1, $re_data, $json_result);
             }catch (\Exception $e) {
                 // var_dump($e);
             }
@@ -168,8 +168,7 @@ class G196PayDFController extends PaymentController
     public function queryBalance()
     {
         if (IS_AJAX) {
-            $id = I('post.id', 1);
-            $config = M('pay_for_another')->where(['id' => $id,'code' => $this->code])->find();
+            $config = M('pay_for_another')->where(['code' => $this->code])->find();
             $post_data = array(
                 "custId" => $config['mch_id'], //商户号
                 "payCode" => 'Gcash',       //支付方式 示例值：巴西传：PIX，菲律宾传：Gcash或者Maya，越南传：VN
@@ -199,6 +198,24 @@ AAA;
             $this->ajaxReturn(['status' => 1, 'msg' => '成功', 'data' => $html]);
         }
     }
+
+    //账户余额查询
+    public function queryBalance2($config)
+    {
+        $post_data = array(
+            "custId" => $config['mch_id'], //商户号
+            "payCode" => 'Gcash',       //支付方式 示例值：巴西传：PIX，菲律宾传：Gcash或者Maya，越南传：VN
+        );
+        $post_data["sign"] = $this->get_sign($post_data, $config['signkey']);
+        log_place_order($this->code . '_queryBalance2', "提交", json_encode($post_data));    //日志
+        $returnContent = $this->http_post_json($config['serverreturn'], $post_data);
+        log_place_order($this->code . '_queryBalance2', "返回", $returnContent);    //日志
+        $result = json_decode($returnContent, true);
+        $result_data['resultCode'] = "0";
+        $result_data['balance'] = $result['data']['avlBalance'];
+        return $result_data;
+    }
+
 
     //代付订单查询
     public function PaymentQuery($data, $config)

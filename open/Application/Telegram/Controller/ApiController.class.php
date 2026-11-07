@@ -710,7 +710,7 @@ class ApiController extends Controller
             return;
         }
 
-        if (strpos($text, '/qunfa') !== false) {
+        if (preg_match('/^\/qunfa(?:@[A-Za-z0-9_]+)?(?=\s|$)/', $text, $command)) {
             $where=[];
             $where['telegram_id'] = $chat_id;
             $where['is_open'] = 1;
@@ -719,7 +719,18 @@ class ApiController extends Controller
             // log_place_order($this->code . '_qunfaSql', "sql", M('TelegramApi')->getLastSql());    //日志
             // log_place_order($this->code . '_qunfaSql', "re", json_encode($is_re, JSON_UNESCAPED_UNICODE));    //日志
             if($is_re){
-                $text = str_replace('/qunfa', "", $text);
+                $text = trim(substr($text, strlen($command[0])));
+                if (preg_match('/^(\S+)(?:\s+(.+))?$/s', $text, $parts)) {
+                    $currency = strtoupper($parts[1]);
+                    $country = M('Country')->where(['currency' => $currency])->find();
+                    if ($country === false) {
+                        return false;
+                    }
+                    if ($country) {
+                        $data['currency'] = $currency;
+                        $text = isset($parts[2]) ? $parts[2] : '';
+                    }
+                }
                 $data['text'] = $text;
                 $url = 'https://' . C('DOMAIN') . '/Telegram_Api_qunfa.html';
 
@@ -903,9 +914,11 @@ class ApiController extends Controller
         }
         // 兼容原有 row 参数（原来每页 10 个商户）。
         $row = isset($_REQUEST['row']) ? max(0, (int)$_REQUEST['row']) : 0;
-        $members = M('Member')->field('telegram_id')->where(array(
-            'telegram_id' => array('neq', '')
-        ))->order('id asc')->select();
+        $where = array('telegram_id' => array('neq', ''));
+        if (isset($_REQUEST['currency']) && $_REQUEST['currency'] !== '') {
+            $where['currency'] = strtoupper(trim((string)$_REQUEST['currency']));
+        }
+        $members = M('Member')->field('telegram_id')->where($where)->order('id asc')->select();
         $members = array_slice((array)$members, $row * 10);
         $pending = array();
         foreach ($members as $member) {

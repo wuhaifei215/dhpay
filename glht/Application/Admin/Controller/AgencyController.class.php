@@ -181,19 +181,24 @@ class AgencyController extends BaseController
             
             $userid = I('post.userid', 0, 'intval');
             $u = I('post.u/a');
-            
+
+            $agency = M('Agency');
+            $username = $userid ? $agency->where(['id' => $userid])->getField('username') : $u['username'];
+            $duplicate = $agency->where([
+                'currency' => $u['currency'],
+                'username' => $username,
+                'id' => ['neq', $userid],
+            ])->find();
+            if ($duplicate && $duplicate['username'] == $username) {
+                $this->ajaxReturn(['status' => 0, 'msg' => '该国家下包网机构名已存在']);
+            }
+
             if ($userid) {
-                $res = M('Agency')->where(['id' => $userid])->save($u);
+                $res = $agency->where(['id' => $userid])->save($u);
                 UserLogService::HTwrite(3, '编辑包网机构级别成功', '编辑包网机构（' . $userid . '）级别成功');
             } else {
-                $has_user = M('Agency')->where(['username' => $u['username']])->find();
-                if ($has_user) {
-                    if ($has_user['username'] == $u['username']) {
-                        $this->ajaxReturn(array("status" => 0, "msg" => '包网机构名已存在'));
-                    }
-                }
                 // 创建包网机构
-                $res = M('Agency')->add($u);
+                $res = $agency->add($u);
                 UserLogService::HTwrite(2, '创建包网机构成功', '创建包网机构（' . $res . '）成功');
             }
 

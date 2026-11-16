@@ -54,7 +54,7 @@ return array(
     'imageDriver'=>'gd',//二维码画图 Supported: "gd", "imagick"
     'google_discrepancy'=>1,//谷歌验证码容差时间 如果这里是2 那么就是 2* 30 sec 一分钟.
     'DEFAULT_COUNTRY' =>  isset($env['DEFAULT_COUNTRY']) ? $env['DEFAULT_COUNTRY'] : 'PHP',
-//    'DEFAULT_TIMEZONE' => 'America/Belem'
+    'DEFAULT_TIMEZONE' => isset($env['DEFAULT_TIMEZONE']) ? $env['DEFAULT_TIMEZONE'] : 'PRC',
 
     // ================== 策略路由配置 ==================
     'STRATEGY_LOG_ENABLED' => false,  // 是否记录策略路由日志

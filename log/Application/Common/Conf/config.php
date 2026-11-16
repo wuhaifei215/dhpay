@@ -1,4 +1,17 @@
 <?php
+$envFile = dirname(__FILE__) . '/../../../.env';
+$env = array();
+if (file_exists($envFile)) {
+    $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    foreach ($lines as $line) {
+        if (strpos(trim($line), '#') === 0) continue;
+        if (strpos($line, '=') !== false) {
+            list($key, $value) = explode('=', $line, 2);
+            $env[trim($key)] = trim($value);
+        }
+    }
+}
+
 return array(
     /* 系统数据加密设置 */
     'DATA_AUTH_KEY' => 'SFY!+9hFQs?sb46LMV).X0W@oAQ(5lVYt=x7awE6d', //默认数据加密KEY
@@ -37,6 +50,6 @@ return array(
     'agent'=>'agent',//代理url
     'imageDriver'=>'gd',//二维码画图 Supported: "gd", "imagick"
     'google_discrepancy'=>1,//谷歌验证码容差时间 如果这里是2 那么就是 2* 30 sec 一分钟.
-    'DEFAULT_TIMEZONE' => 'America/Belem'
+    'DEFAULT_TIMEZONE' => isset($env['DEFAULT_TIMEZONE']) ? $env['DEFAULT_TIMEZONE'] : 'America/Belem'
 ) ;
 ?>

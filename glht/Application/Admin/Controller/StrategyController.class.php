@@ -504,7 +504,7 @@ class StrategyController extends BaseController
             $changedProductIds = [];
             try {
                 foreach (array_keys($productMap) as $productId) {
-                    $where = ['userid' => $userid, 'productid' => $productId];
+                    $where = ['userid' => $userid, 'productid' => $productId, 'type' => $type];
                     if (in_array($productId, $selectedProductIds, true)) {
                         $strategyId = intval($strategyIds[$productId]);
                         $existing = M('MemberStrategy')->where($where)->find();
@@ -985,6 +985,7 @@ class StrategyController extends BaseController
         $existingRows = empty($memberMap) ? [] : M('MemberStrategy')->where([
             'userid' => ['in', array_keys($memberMap)],
             'productid' => ['in', $productIds],
+            'type' => intval($type),
         ])->select();
         $existingMap = [];
         foreach ($existingRows ?: [] as $existing) {

@@ -58,7 +58,7 @@ CREATE TABLE `pay_member_strategy` (
   `createtime` DATETIME DEFAULT NULL,
   `updatetime` DATETIME DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_userid_productid` (`userid`, `productid`)
+  UNIQUE KEY `uk_userid_productid_type` (`userid`, `productid`, `type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='商户策略关联表';
 
 -- ----------------------------

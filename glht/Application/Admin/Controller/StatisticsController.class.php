@@ -1198,9 +1198,15 @@ class StatisticsController extends BaseController
         $PayForAnother=[];
         foreach($channel_lists as $k => $v){
             $PayForAnother[$k]['title'] = $v['title'];
-            $file = APP_PATH . 'Payment/Controller/' . $v['code'] . 'Controller.class.php';
-            $result = R('Payment/'.$v['code'].'/queryBalance2', [$v]);
-            if ($result['resultCode'] === "0") {
+            $controller = A('Payment/' . $v['code']);
+            $method = 'queryBalance2' . C('ACTION_SUFFIX');
+            if (!$controller || !method_exists($controller, $method) || !is_callable([$controller, $method])) {
+                $PayForAnother[$k]['balance'] = '不支持余额查询';
+                continue;
+            }
+            $result = call_user_func([$controller, $method], $v);
+            if (is_array($result) && isset($result['resultCode'], $result['balance'])
+                && (string) $result['resultCode'] === '0' && is_numeric($result['balance'])) {
                 $PayForAnother[$k]['balance'] = sprintf('%.4f', $result['balance']);
                 $total_channel_balance += sprintf('%.4f', $result['balance']);
             }else{

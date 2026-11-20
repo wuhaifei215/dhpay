@@ -373,6 +373,9 @@ function I($name, $default = '', $filter = null, $datas = null)
         default:
             return null;
     }
+    if (in_array(strtolower($method), ['get', 'post', 'put', 'param', 'request', 'cookie'], true)) {
+        security_assert_request_shape('' === $name ? $input : (isset($input[$name]) ? $input[$name] : null));
+    }
     if ('' == $name) {
         // 获取全部变量
         $data    = $input;

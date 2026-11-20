@@ -67,7 +67,7 @@
                 <option value="">全部通道</option>
                 <volist name="tongdaolist" id="vo">
                   <option <if condition="$tongdao eq $vo['id']">selected</if>
-                  value="<{$vo.id}>"><{$vo.title}></option>
+                  value="<{$vo.id}>"><{$vo.title|security_html}></option>
                 </volist>
               </select>
             </div>
@@ -87,7 +87,7 @@
                     <select name="currency">
                         <option value="">全部国家</option>
                         <volist name="country" id="co">
-                            <option <if condition="$currency eq $co['currency']">selected</if> value="<{$co.currency}>"><{$co.title}>(<{$co.currency}>)</option>
+                            <option <if condition="$currency eq $co['currency']">selected</if> value="<{$co.currency|security_html}>"><{$co.title|security_html}>(<{$co.currency|security_html}>)</option>
                         </volist>
                     </select>
                 </div>
@@ -107,7 +107,7 @@
       </form>
         <blockquote class="layui-elem-quote" style="font-size:14px;padding:8px;color:red;">
             <volist name="country" id="co">
-                <if condition="$currency eq $co['currency']"><span style="color:#333;">当前国家：</span><{$co['title']}>(<{$co['currency']}>)</if>
+                <if condition="$currency eq $co['currency']"><span style="color:#333;">当前国家：</span><{$co['title']|security_html}>(<{$co['currency']|security_html}>)</if>
             </volist>
             <if condition="$currency eq ''">请选择国家</if>
         </blockquote>

@@ -145,9 +145,9 @@ class AgentController extends BaseController
         }
         if ($parentid) {
             if (is_numeric($parentid)) {
-                $sjuserid = M('Member')->where("id = " . ($parentid - 10000))->getField("id");
+                $sjuserid = M('Member')->where(['id' => (int) $parentid - 10000])->getField('id');
             } else {
-                $sjuserid = M('Member')->where("username like '%" . $parentid . "%'")->getField("id");
+                $sjuserid = M('Member')->where(['username' => ['like', '%' . $parentid . '%']])->getField('id');
             }
             $map['parentid'] = array('eq', $sjuserid);
         }
@@ -215,9 +215,9 @@ class AgentController extends BaseController
 
     public function jbxx()
     {
-        $userid           = I("post.userid");
+        $userid           = I('post.userid/d', 0);
         $Userbasicinfo    = M("Userbasicinfo");
-        $list             = $Userbasicinfo->where("userid=" . $userid)->find();
+        $list             = $Userbasicinfo->where(['userid' => $userid])->find();
         $list['username'] = M('User')->where(array('id' => $userid))->getField('username');
         $list['usertype'] = M('User')->where(array('id' => $userid))->getField('usertype');
         $this->ajaxReturn($list, "json");
@@ -536,10 +536,10 @@ class AgentController extends BaseController
 
     public function tksz()
     {
-        $userid           = I("post.userid");
+        $userid           = I('post.userid/d', 0);
         $User             = M("User");
-        $usertype         = $User->where("id=" . $userid)->getField("usertype");
-        $websiteid        = $User->where("id=" . $userid)->getField("websiteid");
+        $usertype         = $User->where(['id' => $userid])->getField('usertype');
+        $websiteid        = $User->where(['id' => $userid])->getField('websiteid');
         $useriduserid     = $userid;
         $Payapiconfig     = M("Payapiconfig");
         $disabledpayapiid = $Payapiconfig->field('payapiid')->where("disabled=0")->select(false);
@@ -554,7 +554,8 @@ class AgentController extends BaseController
                 // file_put_contents("loguser.txt",$i."----", FILE_APPEND);
                 foreach ($datetype as $val) {
                     // file_put_contents("loguser.txt",$val."||".$userid."||".$websiteid."|||||||", FILE_APPEND);
-                    $count = $Tikuanmoney->where("t=" . $i . " and userid=" . $userid . " and payapiid=" . $tongdao["id"] . " and websiteid = " . $websiteid . " and datetype = '" . $val . "'")->count();
+                    $criteria = ['t' => $i, 'userid' => $userid, 'payapiid' => $tongdao['id'], 'websiteid' => $websiteid, 'datetype' => $val];
+                    $count = $Tikuanmoney->where($criteria)->count();
                     // file_put_contents("loguser.txt",$count."*********", FILE_APPEND);
                     if ($count <= 0) {
                         $Tikuanmoney->t         = $i;
@@ -565,7 +566,7 @@ class AgentController extends BaseController
                         $Tikuanmoney->add();
                         $value = "0.00";
                     } else {
-                        $value = $Tikuanmoney->where("t=" . $i . " and userid=" . $userid . " and payapiid=" . $tongdao["id"] . " and websiteid = " . $websiteid . " and datetype = '" . $val . "'")->getField("money");
+                        $value = $Tikuanmoney->where($criteria)->getField('money');
                     }
                     $array["form" . $tongdao["id"]]["t" . $i . $val] = $value;
                 }
@@ -575,13 +576,14 @@ class AgentController extends BaseController
         }
 
         $Tikuanconfig = M("Tikuanconfig");
-        $count        = $Tikuanconfig->where("websiteid=" . $websiteid . " and userid=" . $userid)->count();
+        $criteria     = ['websiteid' => $websiteid, 'userid' => $userid];
+        $count        = $Tikuanconfig->where($criteria)->count();
         if ($count <= 0) {
             $data["websiteid"] = $websiteid;
             $data["userid"]    = $userid;
             $Tikuanconfig->add($data);
         }
-        $tikuanconfiglist         = $Tikuanconfig->where("websiteid=" . $websiteid . " and userid=" . $userid)->find();
+        $tikuanconfiglist         = $Tikuanconfig->where($criteria)->find();
         $arraystr                 = array();
         $arraystr["tikuanconfig"] = $tikuanconfiglist;
         $arraystr["tksz"]         = $array;
@@ -607,7 +609,7 @@ class AgentController extends BaseController
          * }
          */
 
-        $payapiid = I("post.tikuanpayapiid");
+        $payapiid = I('post.tikuanpayapiid/d', 0);
 
         $datetype = array(
             "b",
@@ -620,7 +622,7 @@ class AgentController extends BaseController
         for ($i = 0; $i < 2; $i++) {
             foreach ($datetype as $val) {
                 $Tikuanmoney->money = I("post.t" . $i . $val, 0);
-                $Tikuanmoney->where("t=" . $i . " and userid=" . $userid . " and payapiid=" . $payapiid . " and websiteid = " . $websiteid . " and datetype = '" . $val . "'")->save();
+                $Tikuanmoney->where(['t' => $i, 'userid' => (int) $userid, 'payapiid' => $payapiid, 'websiteid' => $websiteid, 'datetype' => $val])->save();
             }
         }
         exit("修改成功！");
@@ -643,11 +645,14 @@ class AgentController extends BaseController
     public function incrMoney()
     {
         if (IS_POST) {
-            //开启事物
+            $userid = I('post.uid/d', 0);
+            $cztype = I('post.cztype/d', 0);
+            $bgmoney = security_positive_amount(I('post.bgmoney', null, false));
+            if ($bgmoney === null) {
+                $this->ajaxReturn(['status' => 0, 'msg' => '变动金额必须大于零，最多四位小数']);
+                return;
+            }
             M()->startTrans();
-            $userid     = I("post.uid");
-            $cztype     = I("post.cztype");
-            $bgmoney    = I("post.bgmoney");
             $contentstr = I("post.memo", "");
             $info   = M("Member")->where(["id" => $userid])->lock(true)->find();
             if(empty($info)) {
@@ -700,11 +705,14 @@ class AgentController extends BaseController
     public function frozenMoney()
     {
         if (IS_POST) {
-            //开启事物
+            $userid = I('post.uid/d', 0);
+            $cztype = I('post.cztype/d', 0);
+            $bgmoney = security_positive_amount(I('post.bgmoney', null, false));
+            if ($bgmoney === null) {
+                $this->ajaxReturn(['status' => 0, 'msg' => '变动金额必须大于零，最多四位小数']);
+                return;
+            }
             M()->startTrans();
-            $userid     = I("post.uid");
-            $cztype     = I("post.cztype");
-            $bgmoney    = I("post.bgmoney");
             $contentstr = I("post.memo", "");
             $info   = M("Member")->where(["id" => $userid])->lock(true)->find();
             if(empty($info)) {
@@ -1320,7 +1328,7 @@ class AgentController extends BaseController
 
         if (!empty($parentid) && !is_numeric($parentid)) {
             $User              = M("Member");
-            $pid               = $User->where("username = '" . $parentid . "'")->getField("id");
+            $pid               = $User->where(['username' => $parentid])->getField('id');
             $where['parentid'] = $pid;
         } elseif ($parentid) {
             $where['parentid'] = $parentid;

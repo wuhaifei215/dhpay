@@ -27,7 +27,7 @@ class UserController extends BaseController
             ->where(['status' => 1])
             ->field('id,code,title,paytype,status')
             ->select();
-        $this->assign('channels', json_encode($channels));
+        $this->assign('channels', security_json($channels));
         $this->assign('channellist', $channels);
         $country = M('Country')->select();
         $this->assign('country', $country);
@@ -157,13 +157,13 @@ class UserController extends BaseController
             $where['invitecode'] = ["like", "%" . $invitecode . "%"];
         }
         $this->assign('invitecode', $invitecode);
-        if (!empty($fbusername)) {
-            $fbusernameid = M("Member")->where("username = '" . $fbusername . "'")->getField("id");
+        if (is_string($fbusername) && $fbusername !== '') {
+            $fbusernameid = M('Member')->where(['username' => $fbusername])->getField('id');
             $where['fmusernameid'] = $fbusernameid;
         }
         $this->assign('fbusername', $fbusername);
-        if (!empty($syusername)) {
-            $syusernameid = M("Member")->where("username = '" . $syusername . "'")->getField("id");
+        if (is_string($syusername) && $syusername !== '') {
+            $syusernameid = M('Member')->where(['username' => $syusername])->getField('id');
             $where['syusernameid'] = $syusernameid;
         }
         $this->assign('syusername', $syusername);
@@ -260,7 +260,7 @@ class UserController extends BaseController
     {
         $invitecodestr = random_str(C('INVITECODE')); //生成邀请码的长度在Application/Commom/Conf/config.php中修改
         $Invitecode = M("Invitecode");
-        $id = $Invitecode->where("invitecode = '" . $invitecodestr . "'")->getField("id");
+        $id = $Invitecode->where(['invitecode' => $invitecodestr])->getField('id');
         if (!$id) {
             return $invitecodestr;
         } else {
@@ -416,11 +416,14 @@ class UserController extends BaseController
         //是否可以谷歌安全码验证
         $verifyGoogle = adminGoogleBind($uid);
         if (IS_POST) {
-            //开启事物
-            M()->startTrans();
             $userid = I("post.uid", 0, 'intval');
             $cztype = I("post.cztype");
-            $bgmoney = I("post.bgmoney", 0, 'float');
+            $bgmoney = security_positive_amount(I('post.bgmoney', null, false));
+            if ($bgmoney === null) {
+                $this->ajaxReturn(['status' => 0, 'msg' => '变动金额必须大于零，最多四位小数']);
+                return;
+            }
+            M()->startTrans();
             $contentstr = I("post.memo", "");
             $auth_type = I('post.auth_type', 0, 'intval');
             if ($bgmoney <= 0) {
@@ -569,12 +572,15 @@ class UserController extends BaseController
     {
         if (IS_POST) {
             UserLogService::HTwrite(3, '冻结用户余额', '冻结用户余额');
-            //开启事物
-            M()->startTrans();
             $userid = I("post.uid", 0, 'intval');
             $currency = I("post.currency");
             $cztype = I("post.cztype", 0, 'intval');
-            $bgmoney = I("post.bgmoney", 0, 'float');
+            $bgmoney = security_positive_amount(I('post.bgmoney', null, false));
+            if ($bgmoney === null) {
+                $this->ajaxReturn(['status' => 0, 'msg' => '变动金额必须大于零，最多四位小数']);
+                return;
+            }
+            M()->startTrans();
             $contentstr = I("post.memo", "", 'string,strip_tags,htmlspecialchars');
             $unfreeze_time = I("post.unfreeze_time", "");
             $info = M("Member")->where(["id" => $userid])->lock(true)->find();

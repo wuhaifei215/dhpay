@@ -135,7 +135,7 @@
         //监听提交
         form.on('submit(save)', function(data){
             var a_num =0;
-            var currency ='<{$currency}>';
+            var currency ='<{$currency|security_js_string}>';
             // layer.confirm('请确认代付类型是否正确', {
             //     btn: ['确定','取消'] //按钮
             // }, function(){

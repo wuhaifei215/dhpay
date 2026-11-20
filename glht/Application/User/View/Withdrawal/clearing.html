@@ -58,7 +58,7 @@
                             <select name="u[bank]" lay-filter="" lay-search>
                                 <option value="">请直接选择或搜索选择</option>
                                 <volist name="bankcards" id="b">
-                                    <option value="<{$b.id}>"><{$b.bankname}>(<{$b.cardnumber}>)【<{$b.accountname}>】</option>
+                                    <option value="<{$b.id}>"><{$b.bankname|security_html}>(<{$b.cardnumber|security_html}>)【<{$b.accountname|security_html}>】</option>
                                 </volist>
                             </select>
                         </div>

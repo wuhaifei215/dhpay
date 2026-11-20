@@ -77,7 +77,7 @@
                         <tr>
                             <td><{$vo.id}></td>
                             <td><{$vo['id']|shanghubianhao=###}></td>
-                            <td><{$vo.username}></td>
+                            <td><{$vo.username|security_html}></td>
                             <td><{$vo['groupid']|usertype=###}></td>
                             <td>
                                 <input type="checkbox"

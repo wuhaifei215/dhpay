@@ -18,7 +18,7 @@ class ChannelController extends BaseController
             ->field('id,code,title,paytype,status')
             ->select();
         $this->assign('channels', $channels);
-        $this->assign('channellist', json_encode($channels));
+        $this->assign('channellist', security_json($channels));
         $country = M('Country')->select();
         $this->assign('country', $country);
     }

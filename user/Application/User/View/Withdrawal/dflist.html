@@ -27,7 +27,7 @@
       <select class="form-control zy-searchstr" id="bank" name="bank">
         <option value="">全部银行</option>
         <volist name="banklist" id="vo">
-        	<option value="<{$vo.bankname}>"><{$vo.bankname}></option>
+            <option value="<{$vo.bankname|security_html}>"><{$vo.bankname|security_html}></option>
         </volist>
       </select>
       <script type="text/javascript">
@@ -140,11 +140,11 @@
           <td style="text-align:center; color:#060"><b><{:del0($vo["tkmoney"])}></b></td>
           <td style="text-align:center; color:#666"><b><{:del0($vo["sxfmoney"])}></b></td>
           <td style="text-align:center; color:#C00"><b><{:del0($vo["money"])}></b></td>
-          <td style="text-align:center;"><{$vo.bankname}></td>
+          <td style="text-align:center;"><{$vo.bankname|security_html}></td>
           <td style="text-align:center;"><{$vo.bankfenname}></td>
-          <td style="text-align:center;"><{$vo.bankzhiname}></td>
-          <td style="text-align:center;"><{$vo.banknumber}></td>
-          <td style="text-align:center;"><{$vo.bankfullname}></td>
+          <td style="text-align:center;"><{$vo.bankzhiname|security_html}></td>
+          <td style="text-align:center;"><{$vo.banknumber|security_html}></td>
+          <td style="text-align:center;"><{$vo.bankfullname|security_html}></td>
           <td style="text-align:center;"><{$vo.sheng}></td>
           <td style="text-align:center; "><{$vo.shi}></td>
           <td style="text-align:center;"><{$vo.sqdatetime}></td>

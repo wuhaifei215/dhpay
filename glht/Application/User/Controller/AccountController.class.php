@@ -12,6 +12,8 @@ use Think\Page;
 use Think\Upload;
 use Org\Net\UserLogService;
 
+require_once dirname(__DIR__, 4) . '/shared/MerchantTransfer.php';
+
 
 /**
  *  商家账号相关控制器
@@ -36,6 +38,10 @@ class AccountController extends UserController
         if (IS_POST) {
             //用户的ID
             $userid = session('user_auth.uid');
+            $bgmoney = security_positive_amount(I('post.money', null, ''));
+            if ($bgmoney === null) {
+                $this->ajaxReturn(['status' => 0, 'msg' => '请输入有效的转账金额']);
+            }
 
             //查询是否开通谷歌验证
             $verifyGoogle = 0;
@@ -52,7 +58,7 @@ class AccountController extends UserController
                     $this->ajaxReturn(['status' => 0, 'msg' => $res['msg']]);
                 }
                 $google_code = I('post.google_code');
-                if (!$google_code) {
+                if (!is_string($google_code) || !preg_match('/\A[0-9]{6}\z/', $google_code)) {
                     UserLogService::write(3, '商户内转', '原因：谷歌安全码不能为空');
                     $this->ajaxReturn(['status' => 0, 'msg' => "谷歌安全码不能为空！"]);
                 } else {
@@ -67,109 +73,47 @@ class AccountController extends UserController
 
                 }
             }
-            $p = I('post.');
-            
-            if(strtolower($p['fromUsername']) == strtolower($p['toUsername'])){
-                UserLogService::write(3, '商户内转', '原因：转出商户与目标商户相同');
-                $this->ajaxReturn(['status' => 0, 'msg' => "转出商户与目标商户相同"]);
+            $toUsername = I('post.toUsername');
+            if (!is_string($toUsername) || $toUsername === '') {
+                $this->ajaxReturn(['status' => 0, 'msg' => '请填写目标商户']);
             }
-            $toUsername = $p['toUsername'];
-            if ($toUsername) {
-                $toUser = M('Member')->where(['username' => $toUsername,'currency' => $this->fans['currency']])->field('`id` as uid,  `username`, `google_secret_key`, `google_auth`')->find();
-                if (!$toUser) {
-                    UserLogService::write(3, '商户内转', '原因：目标商户不存在');
-                    $this->ajaxReturn(['status' => 0, 'msg' => "目标商户不存在"]);
-                }
-                $toUserid = $toUser['uid'];
-                $res = check_auth_error($toUserid, 4);
-                if (!$res['status']) {
-                    UserLogService::write(3, '商户内转', '原因：目标商户谷歌安全码输入错误次数超限');
-                    $this->ajaxReturn(['status' => 0, 'msg' => $res['msg']]);
-                }
-                $google_code2 = I('post.google_code2');
-                if (!$google_code2) {
-                    UserLogService::write(3, '商户内转', '原因：目标商户谷歌安全码不能为空');
-                    $this->ajaxReturn(['status' => 0, 'msg' => "谷歌安全码不能为空！"]);
-                } else {
-                    $ga = new \Org\Util\GoogleAuthenticator();
-                    if (false === $ga->verifyCode($toUser['google_secret_key'], $google_code2, C('google_discrepancy'))) {
-                        log_auth_error($toUserid, 4);
-                        UserLogService::write(3, '商户内转', '原因：谷歌安全码错误');
-                        $this->ajaxReturn(['status' => 0, 'msg' => "谷歌安全码错误！"]);
-                    } else {
-                        clear_auth_error($toUserid, 4);
-                    }
-
-                }
-            }
-            M()->startTrans();
-            $bgmoney = $p['money'];
-            $info = M("Member")->where(["id" => $userid])->lock(true)->find();
-            $info2 = M("Member")->where(["id" => $toUserid])->lock(true)->find();
-            if (empty($info)) {
-                M()->rollback();
-                UserLogService::write(3, '商户内转', '原因：商户不存在');
-                $this->ajaxReturn(['status' => 0, 'msg' => '商户不存在']);
-            }
-            if (empty($info2)) {
-                M()->rollback();
+            $toUser = M('Member')->where(['username' => $toUsername,'currency' => $this->fans['currency']])->field('`id` as uid,  `username`, `google_secret_key`, `google_auth`')->find();
+            if (!$toUser) {
                 UserLogService::write(3, '商户内转', '原因：目标商户不存在');
-                $this->ajaxReturn(['status' => 0, 'msg' => '目标商户不存在']);
+                $this->ajaxReturn(['status' => 0, 'msg' => "目标商户不存在"]);
             }
-            if (($info['balance'] - $bgmoney) < 0) {
-                M()->rollback();
-                UserLogService::write(3, '商户内转', '原因：商户余额不足');
-                $this->ajaxReturn(['status' => 0, 'msg' => "账上余额不足" . $bgmoney . "，不能完成减金操作"]);
+            $toUserid = $toUser['uid'];
+            if ((int) $userid === (int) $toUserid) {
+                UserLogService::write(3, '商户内转', '原因：转出商户与目标商户相同');
+                $this->ajaxReturn(['status' => 0, 'msg' => '转出商户与目标商户相同']);
             }
-            $where['id'] = $userid;
-            $data["balance"] = array('exp', "balance-" . $bgmoney);
-            $gmoney = $info['balance'] - $bgmoney;
-            $res1 = M('Member')->where($where)->save($data);
-            UserLogService::write(3, '商户内转', '减少商户(' . $userid . ')可用余额');
+            $res = check_auth_error($toUserid, 4);
+            if (!$res['status']) {
+                UserLogService::write(3, '商户内转', '原因：目标商户谷歌安全码输入错误次数超限');
+                $this->ajaxReturn(['status' => 0, 'msg' => $res['msg']]);
+            }
+            $google_code2 = I('post.google_code2');
+            if (!is_string($google_code2) || !preg_match('/\A[0-9]{6}\z/', $google_code2)) {
+                UserLogService::write(3, '商户内转', '原因：目标商户谷歌安全码不能为空');
+                $this->ajaxReturn(['status' => 0, 'msg' => "谷歌安全码不能为空！"]);
+            } else {
+                $ga = new \Org\Util\GoogleAuthenticator();
+                if (false === $ga->verifyCode($toUser['google_secret_key'], $google_code2, C('google_discrepancy'))) {
+                    log_auth_error($toUserid, 4);
+                    UserLogService::write(3, '商户内转', '原因：谷歌安全码错误');
+                    $this->ajaxReturn(['status' => 0, 'msg' => "谷歌安全码错误！"]);
+                } else {
+                    clear_auth_error($toUserid, 4);
+                }
 
-            $where['id'] = $toUserid;
-            $data2["balance"] = array('exp', "balance+" . $bgmoney);
-            $gmoney2 = $info2['balance'] + $bgmoney;
-            $res2 = M('Member')->where($where)->save($data2);
-            UserLogService::write(3, '商户内转', '增加商户(' . $toUserid . ')可用余额');
-
-            $orderid = $userid . 'TO' . $toUserid . date("YmdHis");
-            //2,记录流水订单号
-            $arrayField = array(
-                "userid" => $userid,
-                "ymoney" => $info['balance'],
-                "money" => $bgmoney,
-                "gmoney" => $gmoney,
-                "datetime" => date("Y-m-d H:i:s"),
-                "tongdao" => '',
-                "transid" => $orderid,
-                "orderid" => $orderid,
-                "lx" => 20,
-                'contentstr' => '商户内转，向商户(' . $toUserid+10000 . ')' . $info2['username'] . '转出',
-                "currency" => $info['currency'],
-            );
-            $res3 = moneychangeadd($arrayField);
-            //2,记录流水订单号
-            $arrayField2 = array(
-                "userid" => $toUserid,
-                "ymoney" => $info2['balance'],
-                "money" => $bgmoney,
-                "gmoney" => $gmoney2,
-                "datetime" => date("Y-m-d H:i:s"),
-                "tongdao" => '',
-                "transid" => $orderid,
-                "orderid" => $orderid,
-                "lx" => 20,
-                'contentstr' => '商户内转，由商户(' . $userid+10000 . ')' . $info['username'] . '转入',
-                "currency" => $info2['currency'],
-            );
-            $res4 = moneychangeadd($arrayField2);
-            if (!$res1 || !$res2 || !$res3 || !$res4) {
-                M()->rollback();
-                UserLogService::write(3, '商户内转', '转账失败');
-                $this->ajaxReturn(['status' => 0, 'msg' => '转账失败']);
             }
-            M()->commit();
+            $result = transfer_merchant_balance((int) $userid, (int) $toUserid, $bgmoney, $this->fans['currency']);
+            if (!$result['status']) {
+                UserLogService::write(3, '商户内转', $result['msg']);
+                $this->ajaxReturn($result);
+            }
+            $info = $result['from'];
+            $info2 = $result['to'];
             UserLogService::write(3, '商户内转', '转账成功');
 
             $this->sendTelegramForMoneyChange($info['telegram_id'], $bgmoney, ($info2['id'] + 10000) . '-' . $info2['username'], 1);     //转出
@@ -194,14 +138,13 @@ class AccountController extends UserController
             UserLogService::write(3, '商户内转', '商户内转');
             //用户的ID
             $userid = session('user_auth.uid');
-
-            $p = I('post.');
-            if(strtolower($p['fromUsername']) == strtolower($p['toUsername'])){
-                UserLogService::write(3, '商户内转', '原因：转出商户与目标商户相同');
-                $this->ajaxReturn(['status' => 0, 'msg' => "转出商户与目标商户相同"]);
+            $bgmoney = security_positive_amount(I('post.money', null, ''));
+            if ($bgmoney === null) {
+                $this->ajaxReturn(['status' => 0, 'msg' => '请输入有效的转账金额']);
             }
-            $fromUsername = $p['fromUsername'];
-            if (!$fromUsername || $fromUsername == '') {
+
+            $fromUsername = I('post.fromUsername');
+            if (!is_string($fromUsername) || $fromUsername === '') {
                 UserLogService::write(3, '商户内转', '原因：未填写转出商户');
                 $this->ajaxReturn(['status' => 0, 'msg' => "请填写转出商户"]);
             }
@@ -217,7 +160,7 @@ class AccountController extends UserController
                 $this->ajaxReturn(['status' => 0, 'msg' => $res['msg']]);
             }
             $google_code = I('post.google_code');
-            if (!$google_code) {
+            if (!is_string($google_code) || !preg_match('/\A[0-9]{6}\z/', $google_code)) {
                 UserLogService::write(3, '商户内转', '原因：转出商户谷歌安全码不能为空');
                 $this->ajaxReturn(['status' => 0, 'msg' => "转出谷歌安全码不能为空！"]);
             } else {
@@ -231,29 +174,28 @@ class AccountController extends UserController
                 }
             }
             
-            $toUsername = $p['toUsername'];
-            if (!$toUsername || $toUsername == '') {
+            $toUsername = I('post.toUsername');
+            if (!is_string($toUsername) || $toUsername === '') {
                 UserLogService::write(3, '商户内转', '原因：未填写目标商户');
                 $this->ajaxReturn(['status' => 0, 'msg' => "请填写目标商户"]);
             }
             $toUser = M('Member')->where(['username' => $toUsername,'parentid' => $userid,'currency' => $this->fans['currency']])->field('`id` as uid,  `username`, `google_secret_key`, `google_auth`,`currency`')->find();
-            if($fromUser['currency'] !== $toUser['currency']){
-                UserLogService::write(3, '商户内转', '原因：两个商户不属于同一个国家');
-                $this->ajaxReturn(['status' => 0, 'msg' => "两个商户不属于同一个国家"]);
-            }
-
             if (!$toUser) {
                 UserLogService::write(3, '商户内转', '原因：目标商户不存在');
                 $this->ajaxReturn(['status' => 0, 'msg' => "目标商户不存在"]);
             }
             $toUserid = $toUser['uid'];
+            if ((int) $fromUserid === (int) $toUserid) {
+                UserLogService::write(3, '商户内转', '原因：转出商户与目标商户相同');
+                $this->ajaxReturn(['status' => 0, 'msg' => '转出商户与目标商户相同']);
+            }
             $res = check_auth_error($toUserid, 4);
             if (!$res['status']) {
                 UserLogService::write(3, '商户内转', '原因：目标商户谷歌安全码输入错误次数超限');
                 $this->ajaxReturn(['status' => 0, 'msg' => $res['msg']]);
             }
             $google_code2 = I('post.google_code2');
-            if (!$google_code2) {
+            if (!is_string($google_code2) || !preg_match('/\A[0-9]{6}\z/', $google_code2)) {
                 UserLogService::write(3, '商户内转', '原因：目标商户谷歌安全码不能为空');
                 $this->ajaxReturn(['status' => 0, 'msg' => "谷歌安全码不能为空！"]);
             } else {
@@ -268,76 +210,13 @@ class AccountController extends UserController
 
             }
             
-            M()->startTrans();
-            $bgmoney = $p['money'];
-            $info = M("Member")->where(["id" => $fromUserid])->lock(true)->find();
-            $info2 = M("Member")->where(["id" => $toUserid])->lock(true)->find();
-            if (empty($info)) {
-                M()->rollback();
-                UserLogService::write(3, '商户内转', '原因：商户不存在');
-                $this->ajaxReturn(['status' => 0, 'msg' => '商户不存在']);
+            $result = transfer_merchant_balance((int) $fromUserid, (int) $toUserid, $bgmoney, $this->fans['currency'], (int) $userid);
+            if (!$result['status']) {
+                UserLogService::write(3, '商户内转', $result['msg']);
+                $this->ajaxReturn($result);
             }
-            if (empty($info2)) {
-                M()->rollback();
-                UserLogService::write(3, '商户内转', '原因：目标商户不存在');
-                $this->ajaxReturn(['status' => 0, 'msg' => '目标商户不存在']);
-            }
-            if (($info['balance'] - $bgmoney) < 0) {
-                M()->rollback();
-                UserLogService::write(3, '商户内转', '原因：商户余额不足');
-                $this->ajaxReturn(['status' => 0, 'msg' => "账上余额不足" . $bgmoney . "，不能完成减金操作"]);
-            }
-            $where['id'] = $fromUserid;
-            $data["balance"] = array('exp', "balance-" . $bgmoney);
-            $gmoney = $info['balance'] - $bgmoney;
-            $res1 = M('Member')->where($where)->save($data);
-            UserLogService::write(3, '商户内转', '减少商户 (' . $fromUserid . ') 可用余额');
-
-            $where['id'] = $toUserid;
-            $data2["balance"] = array('exp', "balance+" . $bgmoney);
-            $gmoney2 = $info2['balance'] + $bgmoney;
-            $res2 = M('Member')->where($where)->save($data2);
-            UserLogService::write(3, '商户内转', '增加商户 (' . $toUserid . ') 可用余额');
-            
-            $orderid = $fromUserid . 'TO' . $toUserid . date("YmdHis");
-            $fromUid = 10000 + $fromUserid;
-            $touid = 10000 + $toUserid;
-            //2,记录流水订单号
-            $arrayField = array(
-                "userid" => $fromUserid,
-                "ymoney" => $info['balance'],
-                "money" => $bgmoney,
-                "gmoney" => $gmoney,
-                "datetime" => date("Y-m-d H:i:s"),
-                "tongdao" => '',
-                "transid" => $orderid,
-                "orderid" => $orderid,
-                "lx" => 20,
-                'contentstr' => '商户内转，向商户(' . $touid . ')' . $info2['username'] . ' 转出',
-                "currency" => $info['currency'],
-            );
-            $res3 = moneychangeadd($arrayField);
-            //2,记录流水订单号
-            $arrayField2 = array(
-                "userid" => $toUserid,
-                "ymoney" => $info2['balance'],
-                "money" => $bgmoney,
-                "gmoney" => $gmoney2,
-                "datetime" => date("Y-m-d H:i:s"),
-                "tongdao" => '',
-                "transid" => $orderid,
-                "orderid" => $orderid,
-                "lx" => 20,
-                'contentstr' => '商户内转，由商户(' . $fromUid . ') ' . $info['username'] . ' 转入',
-                "currency" => $info2['currency'],
-            );
-            $res4 = moneychangeadd($arrayField2);
-            if (!$res1 || !$res2 || !$res3 || !$res4) {
-                M()->rollback();
-                UserLogService::write(3, '商户内转', '转账失败');
-                $this->ajaxReturn(['status' => 0, 'msg' => '转账失败']);
-            }
-            M()->commit();
+            $info = $result['from'];
+            $info2 = $result['to'];
             UserLogService::write(3, '商户内转', '转账成功');
 
             $this->sendTelegramForMoneyChange($info['telegram_id'], $bgmoney, ($info2['id'] + 10000) . '-' . $info2['username'], 1);     //转出

@@ -104,17 +104,26 @@ abstract class Driver
                 if (empty($config['dsn'])) {
                     $config['dsn'] = $this->parseDsn($config);
                 }
+                $options = $this->options;
                 if (version_compare(PHP_VERSION, '5.3.6', '<=')) {
                     // 禁用模拟预处理语句
-                    $this->options[PDO::ATTR_EMULATE_PREPARES] = false;
+                    $options[PDO::ATTR_EMULATE_PREPARES] = false;
                 }
-                $this->linkID[$linkNum] = new PDO($config['dsn'], $config['username'], $config['password'], $this->options);
+                if (stripos($config['dsn'], 'mysql:') === 0) {
+                    foreach (['PDO::MYSQL_ATTR_MULTI_STATEMENTS', 'PDO::MYSQL_ATTR_LOCAL_INFILE'] as $attribute) {
+                        if (defined($attribute)) {
+                            $options[constant($attribute)] = false;
+                        }
+                    }
+                }
+                $this->linkID[$linkNum] = new PDO($config['dsn'], $config['username'], $config['password'], $options);
             } catch (\PDOException $e) {
                 if ($autoConnection) {
                     trace($e->getMessage(), '', 'ERR');
                     return $this->connect($autoConnection, $linkNum);
                 } elseif ($config['debug']) {
-                    E($e->getMessage());
+                    trace($e->getMessage(), '', 'ERR');
+                    E(PHP_SAPI === 'cli' ? $e->getMessage() : '数据库连接失败');
                 }
             }
         }
@@ -280,10 +289,13 @@ abstract class Driver
         if (0 == $this->transTimes) {
             // 记录当前操作PDO
             $this->transPDO = $this->_linkID;
-            $this->_linkID->beginTransaction();
+            if (!$this->_linkID->beginTransaction()) {
+                $this->transPDO = null;
+                return false;
+            }
         }
         $this->transTimes++;
-        return;
+        return true;
     }
 
     /**
@@ -391,7 +403,7 @@ abstract class Driver
         trace($this->error, '', 'ERR');
         if ($this->config['debug']) {
             // 开启数据库调试模式
-            E($this->error);
+            E(PHP_SAPI === 'cli' ? $this->error : '数据库操作失败');
         } else {
             return $this->error;
         }

@@ -32,7 +32,7 @@
         <li><a href="#">导出【<span style="color:#003;">默认</span>】模板</a></li>
    		<li class="divider"></li>
    <volist name="tongdaolist" id="vo">
-    	<li><a href="#">导出【<span style="color:#003;"><{$vo.zh_payname}></span>】模板</a></li>
+        <li><a href="#">导出【<span style="color:#003;"><{$vo.zh_payname|security_html}></span>】模板</a></li>
    		<li class="divider"></li>
    </volist>
   </ul>
@@ -47,7 +47,7 @@
       <select class="form-control zy-searchstr" id="tongdao" name="tongdao">
         <option value="" style="font-weight:bold;">全部通道</option>
         <volist name="tongdaolist" id="vo">
-        	<option value="<{$vo.id}>"><{$vo.zh_payname}></option>
+            <option value="<{$vo.id}>"><{$vo.zh_payname|security_html}></option>
         </volist>
       </select>
       <script type="text/javascript">
@@ -58,7 +58,7 @@
       <select class="form-control zy-searchstr" id="bank" name="bank">
         <option value="">全部银行</option>
         <volist name="banklist" id="vo">
-        	<option value="<{$vo.bankname}>"><{$vo.bankname}></option>
+            <option value="<{$vo.bankname|security_html}>"><{$vo.bankname|security_html}></option>
         </volist>
       </select>
       <script type="text/javascript">
@@ -173,11 +173,11 @@
           <td style="text-align:center; color:#060"><b><{:del0($vo["tkmoney"])}></b></td>
           <td style="text-align:center; color:#666"><b><{:del0($vo["sxfmoney"])}></b></td>
           <td style="text-align:center; color:#C00"><b><{:del0($vo["money"])}></b></td>
-          <td style="text-align:center;"><{$vo.bankname}></td>
+          <td style="text-align:center;"><{$vo.bankname|security_html}></td>
           <td style="text-align:center;"><{$vo.bankfenname}></td>
-          <td style="text-align:center;"><{$vo.bankzhiname}></td>
-          <td style="text-align:center;"><{$vo.banknumber}></td>
-          <td style="text-align:center;"><{$vo.bankfullname}></td>
+          <td style="text-align:center;"><{$vo.bankzhiname|security_html}></td>
+          <td style="text-align:center;"><{$vo.banknumber|security_html}></td>
+          <td style="text-align:center;"><{$vo.bankfullname|security_html}></td>
           <td style="text-align:center;"><{$vo.sheng}></td>
           <td style="text-align:center; "><{$vo.shi}></td>
           <td style="text-align:center;"><{$vo.sqdatetime}></td>

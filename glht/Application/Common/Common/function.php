@@ -195,8 +195,8 @@ function getParentName($uid, $s = 0)
         return "总管理员";
     } else {
         if ($s == 0) {
-            return '<a href="'.U('Admin/User/index',['username'=>$find['username']]).'">' . $find["username"] .
-                '</a>';
+            $url = U('Admin/User/index', ['username' => $find['username']]);
+            return '<a href="' . security_html_url($url) . '">' . security_html($find['username']) . '</a>';
         } else {
             return $find["username"];
         }
@@ -1795,7 +1795,11 @@ function PaymentLogs ($file, $text) {
  * @return bool
  */
 function Reject($Reject,$return=array(), $tableName='') {
-    $id = $Reject['id'];
+    $id = isset($Reject['id']) ? $Reject['id'] : null;
+    if ((!is_int($id) && !is_string($id)) || !ctype_digit((string) $id) || (int) $id <= 0) {
+        return false;
+    }
+    $id = (int) $id;
     $message = $Reject['message'];
     $status = $Reject['status'];
     $contentstr = null;
@@ -1811,7 +1815,7 @@ function Reject($Reject,$return=array(), $tableName='') {
         if($tableName == ''){
             $tables = $Wttklist->getTables();
             foreach ($tables as $v){
-                $withdraw = $Wttklist->table($v)->where('id='.$id)->find();
+                $withdraw = $Wttklist->table($v)->where(['id' => $id])->find();
                 if(!empty($withdraw)){
                     $tableName = $v;
                     break;

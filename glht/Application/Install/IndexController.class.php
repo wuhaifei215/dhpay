@@ -78,13 +78,18 @@ class IndexController extends Controller
                 || empty($db['DB_HOST']) || empty($db['DB_NAME'])
                 || empty($db['DB_USER']) || empty($db['DB_PREFIX'])) {
                 $this->error('请填写完整的数据库配置');
+                return;
             } else {
-                //缓存数据库配置
+                $db = install_database_config($db);
+                if ($db === null) {
+                    $this->error('数据库名或表前缀格式错误，仅支持 MySQL');
+                    return;
+                }
                 session('db_config', $db);
 
                 //创建数据库连接
                 $db_name = $db['DB_NAME'];
-                unset($db['DB_NAME']); //防止不存在的数据库导致连接数据库失败
+                $db['DB_NAME'] = ''; //创建数据库前先连接服务器
                 $db_instance = Db::getInstance($db);
 
                 //检测数据库连接
@@ -123,6 +128,13 @@ class IndexController extends Controller
     {
         if (session('step') !== '3') {
             $this->error('请按顺序安装', U('step3'));
+            return;
+        }
+        $db_config = install_database_config(session('db_config'));
+        $host = install_request_host();
+        if ($db_config === null || $host === null) {
+            $this->error('数据库配置或域名格式错误');
+            return;
         }
         session('step', '4');
         session('error', false);
@@ -130,17 +142,20 @@ class IndexController extends Controller
         $this->display();
 
         //连接数据库
-        $db_config   = session('db_config');
         $db_instance = Db::getInstance($db_config);
 
         //创建数据表
         create_tables($db_instance, $db_config['DB_PREFIX']);
 
         //创建配置文件
-        $conf = write_config($db_config);
+        write_config($db_config);
 
         //根据加密字符串更新admin密码的加密结果
-        $db_instance->execute("UPDATE `".$db_config['DB_PREFIX']."websiteconfig` SET `domain`='".$_SERVER['HTTP_HOST']."' WHERE `id` = 1;");
+        $db_instance->update(['domain' => $host], [
+            'model' => 'Websiteconfig',
+            'table' => $db_config['DB_PREFIX'] . 'websiteconfig',
+            'where' => ['id' => 1],
+        ]);
         $db_instance->execute("UPDATE `".$db_config['DB_PREFIX']."member` SET `password`='".md5('adminadmin'.C('DATA_AUTH_KEY'))."' WHERE `id` = 1;");
 
         if (session('error')) {
@@ -155,22 +170,28 @@ class IndexController extends Controller
     {
         if (session('step') !== '4') {
             $this->error('请正确安装系统', 'step1');
+            return;
+        }
+        $host = install_request_host();
+        if ($host === null) {
+            $this->error('域名格式错误');
+            return;
         }
 
         //写入安装锁定文件(只能在最后一步写入锁定文件，因为锁定文件写入后安装模块将无法访问)
         Storage::put(CONF_PATH . './install.lock', 'lock');
 		
 		//写入配置
-        $str = "<?php
-        return array(
-            'WEB_TITLE' => '".C('INSTALL_PRODUCT_NAME')."',
-            'DOMAIN' => '".$_SERVER['HTTP_HOST']."',
-            'WEB_STATICS' => '".$_SERVER['HTTP_HOST']."',
-			'MODULE_ALLOW_LIST'   => array('Home','User','Admin','Install', 'Weixin','Pay','Cashier',, 'Agent'),
+        $config = [
+            'WEB_TITLE' => C('INSTALL_PRODUCT_NAME'),
+            'DOMAIN' => $host,
+            'WEB_STATICS' => $host,
+			'MODULE_ALLOW_LIST'   => array('Home','User','Admin','Install', 'Weixin','Pay','Cashier','Agent'),
             'LOGINNAME' => 'loginlogin',
             'HOUTAINAME' => 'Admin',
             'COMPANY_NAME'=>'聚合支付',
-        );";
+        ];
+        $str = "<?php\nreturn " . var_export($config, true) . ";\n";
 		file_put_contents(CONF_PATH . './website.php',$str);
         session('step', null);
         session('error', null);

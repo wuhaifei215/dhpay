@@ -50,7 +50,7 @@
 								<option value="">直接选择或搜索选择</option>
 								<volist name="channellist" id="c">
 									<!--<if condition="$c['paytype'] eq $p['paytype']">-->
-									<option <if condition="$p[channel] eq $c[id]">selected</if> value="<{$c.id}>"><{$c.title}></option>
+									<option <if condition="$p[channel] eq $c[id]">selected</if> value="<{$c.id}>"><{$c.title|security_html}></option>
 									<!--</if>-->
 								</volist>
 							</select>

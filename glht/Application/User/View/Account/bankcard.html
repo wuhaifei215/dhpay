@@ -26,10 +26,10 @@
                         <volist name="list" id="b">
                             <tr>
                                 <td><{$key+1}></td>
-                                <td><{$b.bankname}></td>
-                                <td><{$b.subbranch}></td>
-                                <td><{$b.accountname}></td>
-                                <td><{$b.cardnumber}></td>
+                                <td><{$b.bankname|security_html}></td>
+                                <td><{$b.subbranch|security_html}></td>
+                                <td><{$b.accountname|security_html}></td>
+                                <td><{$b.cardnumber|security_html}></td>
                                 <td><{$b.province}></td>
                                 <td><{$b.city}></td>
                                 <td><{$b.alias}></td>
@@ -37,7 +37,7 @@
                                 <div class="layui-input-inline">
                                     <input type="checkbox" name="open" data-id="<{$b.id}>"
                                     <if condition="$b[isdefault] eq 1">checked</if>
-                                           data-name="<{$b.bankname}>"
+                                           data-name="<{$b.bankname|security_html}>"
                                            lay-skin="switch"
                                            lay-filter="switchTest" lay-text="是|否">
                                 </div>

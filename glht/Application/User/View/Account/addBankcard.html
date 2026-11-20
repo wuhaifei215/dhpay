@@ -3,7 +3,7 @@
     <div class="col-md-12">
         <div class="ibox-content">
             <form class="layui-form" action="" autocomplete="off" id="bankform">
-                <input type="hidden" name="id" value="<{$_GET['id']}>">
+                <input type="hidden" name="id" value="<{$_GET['id']|security_html}>">
                 <div class="layui-form-item">
                     <label class="layui-form-label">开户行：</label>
                     <div class="layui-input-block">
@@ -11,7 +11,7 @@
                             <option value="">选择开户行</option>
                             <volist name="banklist" id="vobank">
                                 <option <if condition="$b['bankname'] eq $vobank['bankname']">selected</if>
-                                value="<{$vobank.bankname}>"><{$vobank.bankname}></option>
+                                value="<{$vobank.bankname|security_html}>"><{$vobank.bankname|security_html}></option>
                             </volist>
                         </select>
                     </div>
@@ -20,21 +20,21 @@
                     <label class="layui-form-label">支行名称：</label>
                     <div class="layui-input-block">
                         <input type="text" name="b[subbranch]" lay-verify="" autocomplete="off" placeholder=""
-                               class="layui-input" value="<{$b.subbranch}>" lay-verify="required">
+                               class="layui-input" value="<{$b.subbranch|security_html}>" lay-verify="required">
                     </div>
                 </div>
                 <div class="layui-form-item">
                     <label class="layui-form-label">开户名：</label>
                     <div class="layui-input-block">
                         <input type="text" name="b[accountname]" lay-verify="" autocomplete="off" placeholder=""
-                               class="layui-input" value="<{$b.accountname}>" lay-verify="required">
+                               class="layui-input" value="<{$b.accountname|security_html}>" lay-verify="required">
                     </div>
                 </div>
                 <div class="layui-form-item">
                     <label class="layui-form-label">银行卡号：</label>
                     <div class="layui-input-block">
                         <input type="input" name="b[cardnumber]" lay-verify="" autocomplete="off" placeholder=""
-                               class="layui-input" value="<{$b.cardnumber}>" lay-verify="required">
+                               class="layui-input" value="<{$b.cardnumber|security_html}>" lay-verify="required">
                     </div>
                 </div>
                 <div class="layui-form-item">

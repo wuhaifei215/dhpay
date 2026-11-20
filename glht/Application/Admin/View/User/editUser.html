@@ -9,7 +9,7 @@
 						<select name="u[currency]" lay-verify="required" lay-search="">
 							<option value="">直接选择</option>
 							<volist name="country" id="b">
-								<option <if condition="$u[currency] eq $b['currency']">selected</if> value="<{$b.currency}>"><{$b.title}>(<{$b.currency}>)</option>
+								<option <if condition="$u[currency] eq $b['currency']">selected</if> value="<{$b.currency|security_html}>"><{$b.title|security_html}>(<{$b.currency|security_html}>)</option>
 							</volist>
 						</select>
 					</div>
@@ -20,7 +20,7 @@
 					<select name="u[parentid]" lay-verify="" lay-search="">
 						<option value=""></option>
 						<foreach name="agent" item="v" key="k">
-							<option <if condition="$u['parentid'] eq $v['id']">selected</if> value="<{$v['id']}>"><{$v['username']}></option>
+							<option <if condition="$u['parentid'] eq $v['id']">selected</if> value="<{$v['id']}>"><{$v['username']|security_html}></option>
 						</foreach>
 
 					</select>
@@ -217,7 +217,7 @@
 							   placeholder="请输入短信验证码" class="layui-input" value="">
 					</div>
 					<div class="layui-input-inline">
-						<a href="javascript:;" id="sendBtn" data-mobile="<{$mobile}>" class="layui-btn">发送验证码</a>
+						<a href="javascript:;" id="sendBtn" data-mobile="<{$mobile|security_html}>" class="layui-btn">发送验证码</a>
 					</div>
 				</div>
 				</eq>

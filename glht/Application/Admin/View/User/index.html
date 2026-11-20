@@ -20,7 +20,7 @@
                                 <select name="currency">
                                     <option value="0">全部国家</option>
                                     <volist name="country" id="co">
-                                        <option <if condition="$currency eq $co['currency']">selected</if> value="<{$co.currency}>"><{$co.title}>(<{$co.currency}>)</option>
+                                        <option <if condition="$currency eq $co['currency']">selected</if> value="<{$co.currency|security_html}>"><{$co.title|security_html}>(<{$co.currency|security_html}>)</option>
                                     </volist>
                                 </select>
                             </div>
@@ -28,7 +28,7 @@
                         <div class="layui-form-item layui-inline">
                             <label class="layui-form-label">商户号或用户名</label>
                             <div class="layui-input-inline">
-                                <input type="text" name="username" value="<if condition="$memberid gt 0"><{$username}></if>" placeholder="请输入商户号或用户名" class="layui-input">
+                                <input type="text" name="username" value="<if condition="$memberid gt 0"><{$username|security_html}></if>" placeholder="请输入商户号或用户名" class="layui-input">
                             </div>
                         </div>
                         <div class="layui-form-item layui-inline">
@@ -43,7 +43,7 @@
                               <select name="agency_id">
                                 <option value="">全部包网</option>
                                 <volist name="agency" id="vo">
-                                  <option <if condition="$agency_id eq $vo['id']">selected</if> value="<{$vo.id}>"><{$vo.username}></option>
+                                  <option <if condition="$agency_id eq $vo['id']">selected</if> value="<{$vo.id}>"><{$vo.username|security_html}></option>
                                 </volist>
                               </select>
                             </div>
@@ -136,15 +136,15 @@
                             <tr>
                                 <td >
                                     <{$vo['id']|shanghubianhao=###}>
-                                <br><{$vo.username}>
+                                <br><{$vo.username|security_html}>
                                 </td>
                                 <td>
                                     <volist name="country" id="co">
-                                        <if condition="$vo.currency eq $co['currency']"><{$co.title}>(<{$co.currency}>)</if>
+                                        <if condition="$vo.currency eq $co['currency']"><{$co.title|security_html}>(<{$co.currency|security_html}>)</if>
                                     </volist>
                                 </td>
                                 <td>
-                                    <div title="用户资金管理" onclick="member_money('商户：<{$vo.username}>','<{:U("User/usermoney",['userid'=>$vo["id"]])}>',800,600)">
+                                    <div title="用户资金管理" onclick="member_money('商户：<{$vo.username|security_js_html}>','<{:U("User/usermoney",['userid'=>$vo["id"]])}>',800,600)">
                                     可结算资金：<{:number_format($vo[balance],4)}><br>
                                     未结算资金：<{:round($vo[blockedbalance],4)}><br>
                                     <!--投诉保证金：<{:round($vo[complaintsDeposit],4)}>-->
@@ -159,11 +159,11 @@
                                     <{$vo.agency}>
                                 </td>
                                 <td>
-                                    <volist name="vo['dftongdao']" id="do"><{$do.title}><br>
+                                    <volist name="vo['dftongdao']" id="do"><{$do.title|security_html}><br>
                                     </volist>
                                 </td>
                                 <td>
-                                    <volist name="vo['tongdao']" id="voo"><{$voo.title}><br>
+                                    <volist name="vo['tongdao']" id="voo"><{$voo.title|security_html}><br>
                                     </volist>
                                 </td>
                                 

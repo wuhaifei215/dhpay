@@ -21,11 +21,11 @@
                         <div class="layui-inline">
                             <div class="layui-input-inline">
                                 <input type="text" name="orderid" autocomplete="off" placeholder="请输入订单号"
-                                       class="layui-input" value="<{$orderid}>">
+                                       class="layui-input" value="<{$orderid|security_html}>">
                             </div>
                             <div class="layui-input-inline">
                                 <input type="text" class="layui-input" name="createtime" id="createtime"
-                                       placeholder="起始时间" value="<{$createtime}>">
+                                       placeholder="起始时间" value="<{$createtime|security_html}>">
                             </div>
                         </div>
 
@@ -64,7 +64,7 @@
                         <tr>
                             <td></td>
                             <td><{$vo.id}></td>
-                            <td style="text-align:center;"><{$vo.orderid}></td>
+                            <td style="text-align:center;"><{$vo.orderid|security_html}></td>
 
 
                             <td style="text-align:center;">

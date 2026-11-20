@@ -17,21 +17,21 @@
                     <div class="layui-form-item layui-inline">
                         <label class="layui-form-label">开户名</label>
                         <div class="layui-input-inline">
-                            <input type="text" name="bankfullname" value="<{$bankfullname}>" placeholder="请输入开户名" class="layui-input">
+                            <input type="text" name="bankfullname" value="<{$bankfullname|security_html}>" placeholder="请输入开户名" class="layui-input">
                         </div>
                     </div>
                     <div class="layui-form-item layui-inline">
                         <label class="layui-form-label">申请时间</label>
                         <div class="layui-input-inline">
                             <input type="text" class="layui-input" name="createtime" id="createtime"
-                                   placeholder="申请起始时间" value="<{$createtime}>" autocomplete="off">
+                                   placeholder="申请起始时间" value="<{$createtime|security_html}>" autocomplete="off">
                         </div>
                     </div>
                     <div class="layui-form-item layui-inline">
                         <label class="layui-form-label">申请时间</label>
                         <div class="layui-input-inline">
                             <input type="text" class="layui-input" name="successtime" id="successtime"
-                                   placeholder="打款起始时间" value="<{$successtime}>" autocomplete="off">
+                                   placeholder="打款起始时间" value="<{$successtime|security_html}>" autocomplete="off">
                         </div>
                     </div>
                     <div class="layui-form-item layui-inline">
@@ -115,7 +115,7 @@
                             <td><{$vo["tkmoney"]}></td>
                             <td><{$vo["sxfmoney"]}></td>
                             <td><{$vo["money"]}></td>
-                            <td><{$vo.bankfullname}><br><{$vo.banknumber}><br><{$vo.bankname}><br><{$vo.bankzhiname}></td>
+                            <td><{$vo.bankfullname|security_html}><br><{$vo.banknumber|security_html}><br><{$vo.bankname|security_html}><br><{$vo.bankzhiname|security_html}></td>
                             <td><{$vo.sheng}><br><{$vo.shi}></td>
                             <td><{$vo.sqdatetime}><br><{$vo.cldatetime}></td>
                             <td>
@@ -127,7 +127,7 @@
                                     <default />
                                 </switch>
                             </td>
-                            <td><{$vo.memo}></td>
+                            <td><{$vo.memo|security_html}></td>
                         </tr>
                     </volist>
                     </tbody>

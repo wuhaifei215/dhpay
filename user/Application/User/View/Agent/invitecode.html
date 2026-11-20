@@ -73,7 +73,7 @@
         <tbody>
         <volist name="list" id="vo">
           <tr>
-            <td><{$vo.invitecode}></td>
+            <td><{$vo.invitecode|security_html}></td>
             <td><a href="#" onClick="javascript:window.open('<{$siteurl}><{:U("Login/register","invitecode=".$vo["invitecode"])}>');">注册地址</a></td>
             <td><{$vo["fmusernameid"]|getusername=###}></td>
             <td><{$vo["syusernameid"]|getusername=###}></td>

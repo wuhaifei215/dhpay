@@ -23,7 +23,7 @@
                 <span style="font-size:35px;color:red;">收款</span>
 				<blockquote class="layui-elem-quote" style="font-size:14px;padding:8px;color:red;">
 					<volist name="country" id="co">
-						<if condition="$currency eq $co['currency']"><span style="color:#333;">当前国家：</span><{$co['title']}>(<{$co['currency']}>)</if>
+						<if condition="$currency eq $co['currency']"><span style="color:#333;">当前国家：</span><{$co['title']|security_html}>(<{$co['currency']|security_html}>)</if>
 					</volist>
 					<if condition="$currency eq ''">请选择国家</if>
 				</blockquote>
@@ -87,7 +87,7 @@
         				    <volist name="agency" id="vo" key="k">
             				    <if condition="$k%2 eq 1"><tr></if>
                 				    <td>
-                				        <input type="checkbox" title="" value="<{$vo.id}>" class='checkIds' lay-skin="primary"> &nbsp; <{$vo.username}>
+                                        <input type="checkbox" title="" value="<{$vo.id}>" class='checkIds' lay-skin="primary"> &nbsp; <{$vo.username|security_html}>
             				        </td>
             				    <if condition="$k%2 eq 0"></tr></if>
         				    </volist>

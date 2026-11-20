@@ -22,15 +22,15 @@
                         <div class="layui-inline">
                             <div class="layui-input-inline">
                                 <input type="text" name="bankfullname" autocomplete="off" placeholder="请输入开户名"
-                                       class="layui-input" value="<{$bankfullname}>">
+                                       class="layui-input" value="<{$bankfullname|security_html}>">
                             </div>
                             <div class="layui-input-inline">
                                 <input type="text" class="layui-input" name="createtime" id="createtime"
-                                       placeholder="申请起始时间" value="<{$createtime}>">
+                                       placeholder="申请起始时间" value="<{$createtime|security_html}>">
                             </div>
                             <div class="layui-input-inline">
                                 <input type="text" class="layui-input" name="successtime" id="successtime"
-                                       placeholder="打款起始时间" value="<{$successtime}>">
+                                       placeholder="打款起始时间" value="<{$successtime|security_html}>">
                             </div>
                         </div>
                         <div class="layui-inline">
@@ -94,9 +94,9 @@
                             <td><{$vo["tkmoney"]}></td>
                             <td><{$vo["sxfmoney"]}></td>
                             <td><{$vo["money"]}></td>
-                            <td><{$vo.bankname}></td>
-                            <td><{$vo.bankzhiname}></td>
-                            <td><{$vo.banknumber}> | <{$vo.bankfullname}></td>
+                            <td><{$vo.bankname|security_html}></td>
+                            <td><{$vo.bankzhiname|security_html}></td>
+                            <td><{$vo.banknumber|security_html}> | <{$vo.bankfullname|security_html}></td>
                             <td><{$vo.sheng}></td>
                             <td><{$vo.shi}></td>
                             <td><{$vo.sqdatetime}></td>
@@ -110,7 +110,7 @@
                                     <default />
                                 </switch>
                             </td>
-                            <td><{$vo.memo}></td>
+                            <td><{$vo.memo|security_html}></td>
                         </tr>
                     </volist>
                     </tbody>

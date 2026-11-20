@@ -18,14 +18,14 @@
                             <div class="layui-form-item layui-inline">
                                 <label class="layui-form-label">系统订单号</label>
                                 <div class="layui-input-inline">
-                                    <input type="text" name="orderid" value="<{$orderid}>" placeholder="请输入订单号"
+                                    <input type="text" name="orderid" value="<{$orderid|security_html}>" placeholder="请输入订单号"
                                            class="layui-input">
                                 </div>
                             </div>
                             <div class="layui-form-item layui-inline">
                                 <label class="layui-form-label">外部订单号</label>
                                 <div class="layui-input-inline">
-                                    <input type="text" name="out_trade_id" value="<{$out_trade_id}>"
+                                    <input type="text" name="out_trade_id" value="<{$out_trade_id|security_html}>"
                                            placeholder="请输入订单号" class="layui-input">
                                 </div>
                             </div>
@@ -40,7 +40,7 @@
                                 <label class="layui-form-label">创建时间</label>
                                 <div class="layui-input-inline" style="width:280px;">
                                     <input type="text" class="layui-input" name="createtime" id="createtime"
-                                           placeholder="创建起始时间" value="<{$createtime}>" autocomplete="off">
+                                           placeholder="创建起始时间" value="<{$createtime|security_html}>" autocomplete="off">
                                 </div>
                                 <a href="javascript:;" class="layui-btn layui-btn-danger week">7天内</a>
                             </div>
@@ -48,7 +48,7 @@
                                 <label class="layui-form-label">成功时间</label>
                                 <div class="layui-input-inline" style="width:280px;">
                                     <input type="text" class="layui-input" name="successtime" id="successtime"
-                                           placeholder="成功时间范围" value="<{$successtime}>" autocomplete="off">
+                                           placeholder="成功时间范围" value="<{$successtime|security_html}>" autocomplete="off">
                                 </div>
                             </div>
                             <neq name="fans[groupid]" value="8">
@@ -137,9 +137,9 @@
                                 >
                                 <td><{$vo.id}></td>
                                 <td>
-                                    <{$vo[pay_orderid]}>
+                                    <{$vo[pay_orderid]|security_html}>
                                     <br>
-                                    <{$vo[out_trade_id]}>
+                                    <{$vo[out_trade_id]|security_html}>
                                     <if condition="$vo.del == 1">
                                         <span style="color: #f00;">×</span>
                                     </if>
@@ -154,12 +154,12 @@
                                         ---
                                     </if>
                                 </td>
-                                <td><{$vo.pay_bankname}></td>
-                                <td><{$vo.pay_productname}></td>
+                                <td><{$vo.pay_bankname|security_html}></td>
+                                <td><{$vo.pay_productname|security_html}></td>
                                 <td><{$vo['pay_status']|status=###}></td>
                                 <neq name="fans[groupid]" value="8">
                                     <td class="text-center">
-                                        <button onclick="order_view('订单号:<{$vo.out_trade_id}>','<{:U('User/Order/show',['oid'=>$vo[pay_orderid]])}>',600,400)"
+                                        <button onclick="order_view('订单号:<{$vo.out_trade_id|security_js_html}>','<{:U('User/Order/show',['oid'=>$vo[pay_orderid]])}>',600,400)"
                                                 type="button" class="layui-btn layui-btn-small">查看
                                         </button>
                                     </td>
@@ -257,7 +257,7 @@
             $('#export').on('click', function () {
                 // window.location.href
                     // = "<{:U('User/Order/exportorder',array('orderid'=>$orderid,'out_trade_id'=>$out_trade_id,'createtime'=>$createtime,'successtime'=>$successtime,'status'=>$status,'memberid'=>$memberid))}>";
-                var createtime = "<{$createtime}>";
+                var createtime = "<{$createtime|security_js_string}>";
                 if(!createtime){
                     layer.alert('请按时间条件搜索后导出',{icon: 5});
                     return;
@@ -271,10 +271,10 @@
                 var down_url="User/Order/exportorder";
                 var where = {
                     'memberid': "<{$uid}>",
-                    'orderid': "<{$orderid}>",
-                    'out_trade_id': "<{$out_trade_id}>",
-                    'createtime': "<{$createtime}>",
-                    'successtime': "<{$successtime}>",
+                    'orderid': "<{$orderid|security_js_string}>",
+                    'out_trade_id': "<{$out_trade_id|security_js_string}>",
+                    'createtime': "<{$createtime|security_js_string}>",
+                    'successtime': "<{$successtime|security_js_string}>",
                     'bank': "<{$bank}>",
                     'status': "<{$status}>",
                 };

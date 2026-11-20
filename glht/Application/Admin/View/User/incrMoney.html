@@ -9,7 +9,7 @@
 					<p>冻结余额：<span class="text-danger"><{$info.blockedbalance}></span></p>
 					</blockquote>
                     <form class="layui-form" action="" autocomplete="off" id="incr">
-                        <input type="hidden" name="currency" value="<{$currency}>">
+                        <input type="hidden" name="currency" value="<{$currency|security_html}>">
                         <input type="hidden" name="uid" value="<{$info['id']}>">
                         <input type="hidden" name="date" value="<{$date}>">
                         <div class="layui-form-item">

@@ -18,7 +18,7 @@
                         <div class="layui-tab">
                         </div>
                         <blockquote class="layui-elem-quote">
-                            余额：<span class="text-danger"><{$info['balance']}></span> <{$info['currency']}>
+                            余额：<span class="text-danger"><{$info['balance']}></span> <{$info['currency']|security_html}>
                         </blockquote>
                     </div>
                     <form class="layui-form layui-table-body" id="df_form" style="min-height: 550px;">
@@ -30,7 +30,7 @@
                                 <td>
                                     <select name="currency" class="layui-select df_item" lay-search lay-verify="required">
                                         <option value="">请直接选择</option>
-                                        <option value="<{$info['currency']}>"><{$info['currency']}></option>
+                                        <option value="<{$info['currency']|security_html}>"><{$info['currency']|security_html}></option>
                                     </select>
                                 </td>
                             </tr>
@@ -83,7 +83,7 @@
         //监听提交
         form.on('submit(save)', function(data){
             var a_num =0;
-            var currency ='<{$currency}>';
+            var currency ='<{$currency|security_js_string}>';
             layer.confirm('请确认目标用户及金额', {
                 btn: ['确定','取消'] //按钮
             }, function(){

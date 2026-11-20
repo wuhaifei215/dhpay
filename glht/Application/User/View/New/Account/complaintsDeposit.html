@@ -17,14 +17,14 @@
                     <div class="layui-form-item layui-inline">
                         <label class="layui-form-label">订单号</label>
                         <div class="layui-input-inline">
-                            <input type="text" name="orderid" value="<{$orderid}>" placeholder="请输入订单号" class="layui-input">
+                            <input type="text" name="orderid" value="<{$orderid|security_html}>" placeholder="请输入订单号" class="layui-input">
                         </div>
                     </div>
                     <div class="layui-form-item layui-inline">
                         <label class="layui-form-label">创建时间</label>
                         <div class="layui-input-inline">
                             <input type="text" class="layui-input" name="createtime" id="createtime"
-                                   placeholder="起始时间" value="<{$createtime}>" autocomplete="off">
+                                   placeholder="起始时间" value="<{$createtime|security_html}>" autocomplete="off">
                         </div>
                     </div>
                     <div class="layui-form-item layui-inline">
@@ -72,7 +72,7 @@
                     <volist name="list" id="vo">
                         <tr>
                             <td><{$vo.id}></td>
-                            <td style="text-align:center;"><{$vo.out_trade_id}></td>
+                            <td style="text-align:center;"><{$vo.out_trade_id|security_html}></td>
                             <td style="text-align:center; color:#090;"><{$vo.freeze_money}></td>
                             <td style="text-align:center;">
                                 <switch name="vo.status">

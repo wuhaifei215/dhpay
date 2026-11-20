@@ -18,13 +18,13 @@
     <div class="col-lg-12">
       <div class="ibox">
         <div class="ibox-content">
-          <a href="<{:U("Index/showcontent","id=".$vo["id"])}>" class="btn-link"><h4> <{$vo["id"]|browserecord=###}> <{$vo.title}> </h4></a>
+          <a href="<{:U("Index/showcontent","id=".$vo["id"])}>" class="btn-link"><h4> <{$vo["id"]|browserecord=###}> <{$vo.title|security_html}> </h4></a>
           <div class="row">
             <div class="col-md-6">
               <a href="<{:U("Index/showcontent","id=".$vo["id"])}>">查看</a>
             </div>
             <div class="col-md-6">
-              <div class="small text-right"><i class="fa fa-time"> </i><{$vo.datetime}></div>
+              <div class="small text-right"><i class="fa fa-time"> </i><{$vo.datetime|security_html}></div>
             </div>
           </div>
         </div>

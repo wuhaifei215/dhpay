@@ -40,7 +40,7 @@
                                 <option value="">全部供应商</option>
                                 <volist name="tongdaolist" id="vo">
                                   <option <if condition="$tongdao eq $vo['id']">selected</if>
-                                  value="<{$vo.id}>"><{$vo.title}></option>
+                                  value="<{$vo.id}>"><{$vo.title|security_html}></option>
                                 </volist>
                               </select>
                             </div>
@@ -89,16 +89,16 @@
             <if condition="$list">
             <volist name="list" id="vo">
                 <tr>
-                    <td><{$vo.out_trade_id}></td>
+                    <td><{$vo.out_trade_id|security_html}></td>
                     <td><{$vo.pay_memberid}></td>
-                    <td><{$vo.username}></td>
+                    <td><{$vo.username|security_html}></td>
                     <td><{$vo.pay_amount}></td>
                     <td><{$vo.pay_poundage}></td>
                     <td><{$vo.pay_actualamount}></td>
                     <td><{$vo.pay_applydate|date='Y-m-d H:i:s',###}></td>
                     <td><if condition="$vo[pay_successdate]"><{$vo.pay_successdate|date='Y-m-d H:i:s',###}><else/> --- </if></td>
-                    <td><{$vo.pay_bankname}></td>
-                   <!--<td><{$vo.pay_channel_account}></td> -->
+                    <td><{$vo.pay_bankname|security_html}></td>
+                   <!--<td><{$vo.pay_channel_account|security_html}></td> -->
                     <td><{$vo['pay_status']|status=###}></td>
                 </tr>
             </volist>

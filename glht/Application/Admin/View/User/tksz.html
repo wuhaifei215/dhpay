@@ -2,7 +2,7 @@
   <!-------------------------------------------------------------------------------------------------->
   <form  role="form" id="tikuanconfigform" action="<{:U("Tikuan/Tikuanconfigedit")}>">
    <input type="hidden" id="tkconfigid" value="<{$tikuanconfiglist['id']}>">
-   <input type="hidden" id="tkuserid" name="userid" value="<{$_REQUEST['userid']}>">
+   <input type="hidden" id="tkuserid" name="userid" value="<{$_REQUEST['userid']|security_html}>">
     <div class="form-group">
   <label>提款规则设置：</label>
        <select class="form-control" name="systemxz" id="systemxz" style="font-weight:bold; color:#F00;">
@@ -100,7 +100,7 @@
 <!---------------------------------------------------------------------------------------------------------------------->
 <div class="Payaccessdiv" style="width:100%; margin-top:10px;" id="tikuanmoney">
 <ul class="list-group">
-  <li class="list-group-item" style="text-align:center; background-color:#f5f5f5; font-size:13px;">【<span style="color:#39F"><{$vo["zh_payname"]}></span>】<strong>提款手续费设置</strong></li>
+  <li class="list-group-item" style="text-align:center; background-color:#f5f5f5; font-size:13px;">【<span style="color:#39F"><{$vo["zh_payname"]|security_html}></span>】<strong>提款手续费设置</strong></li>
   <li class="list-group-item" style="text-align:center;">
      <form role="form" id="form<{$vo.id}>" action="<{:U("User/Edittikuanmoney")}>">
      <input type="hidden" name="tikuanpayapiid">

@@ -34,7 +34,7 @@
     <select class="form-control" style="font-weight:bold; color:#003;" name="selecttongdao" id="selecttongdao">
                       <option value="">请选择结算通道</option>
                         <volist name="apilist" id="vo">
-                        <option value="<{$vo.id}>"><{$vo.zh_payname}></option>
+                        <option value="<{$vo.id}>"><{$vo.zh_payname|security_html}></option>
                         </volist>
                       </select>
   </div>

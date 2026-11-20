@@ -18,13 +18,13 @@
                 <label class="layui-form-label">商户ID</label>
                 <div class="layui-input-inline">
                     <input type="text" name="memberid" value="<if condition=" $memberid neq
-                    ''"><{$memberid}></if>" placeholder="请输入商户ID" class="layui-input">
+                    ''"><{$memberid|security_html}></if>" placeholder="请输入商户ID" class="layui-input">
                 </div>
               </div>
               <div class="layui-form-item layui-inline">
                 <label class="layui-form-label">订单号</label>
                 <div class="layui-input-inline">
-                  <input type="text" name="orderid" value="<{$orderid}>" placeholder="请输入订单号" class="layui-input">
+                  <input type="text" name="orderid" value="<{$orderid|security_html}>" placeholder="请输入订单号" class="layui-input">
                 </div>
               </div>
               <div class="layui-form-item layui-inline">
@@ -37,14 +37,14 @@
                 <label class="layui-form-label">创建时间</label>
                 <div class="layui-input-inline">
                   <input type="text" class="layui-input" name="createtime" id="createtime"
-                         placeholder="创建起始时间" value="<{$createtime}>" autocomplete="off">
+                         placeholder="创建起始时间" value="<{$createtime|security_html}>" autocomplete="off">
                 </div>
               </div>
               <div class="layui-form-item layui-inline">
                 <label class="layui-form-label">成功时间</label>
                 <div class="layui-input-inline">
                   <input type="text" class="layui-input" name="successtime" id="successtime"
-                         placeholder="成功时间范围" value="<{$successtime}>" autocomplete="off">
+                         placeholder="成功时间范围" value="<{$successtime|security_html}>" autocomplete="off">
                 </div>
               </div>
               <div class="layui-form-item layui-inline">
@@ -66,7 +66,7 @@
                     <option value="">全部通道</option>
                     <volist name="tongdaolist" id="vo">
                       <option <if condition="$tongdao eq $vo['id']">selected</if>
-                      value="<{$vo.id}>"><{$vo.title}></option>
+                      value="<{$vo.id}>"><{$vo.title|security_html}></option>
                     </volist>
                   </select>
                 </div>
@@ -79,7 +79,7 @@
                     <if condition="$accountlist">
                     <volist name="accountlist" id="vo">
                       <option <if condition="$account eq $vo['id']">selected</if>
-                      value="<{$vo.id}>"><{$vo.title}></option>
+                      value="<{$vo.id}>"><{$vo.title|security_html}></option>
                     </volist>
                     </if>
                   </select>
@@ -151,7 +151,7 @@
                     <default/>收款
                   </switch>
                   <br>
-                  <{$vo[out_trade_id]?$vo[out_trade_id]:$vo[pay_orderid]}>
+                  <{$vo[out_trade_id]?$vo[out_trade_id]:$vo[pay_orderid]|security_html}>
                   <if condition="$vo.del == 1">
                     <span style="color: #f00;">×</span>
                   </if>
@@ -161,11 +161,11 @@
                 <td><{$vo.pay_poundage}></td>
                 <td><{$vo.pay_actualamount}></td>
                 <td><{$vo.pay_applydate|date='Y-m-d H:i:s',###}><br><if condition="$vo[pay_successdate]"><{$vo.pay_successdate|date='Y-m-d H:i:s',###}><else/> --- </if></td>
-                <td><{$vo.pay_bankname}></td>
-                <td><{$vo.pay_productname}></td>
+                <td><{$vo.pay_bankname|security_html}></td>
+                <td><{$vo.pay_productname|security_html}></td>
                 <td><{$vo['pay_status']|status=###}></td>
                 <td>
-                  <button class="layui-btn layui-btn-small" onclick="order_view('系统订单号:<{$vo.out_trade_id}>','<{:U('User/Agent/show',['oid'=>$vo[pay_orderid]])}>',600,400)">查看</button>
+                  <button class="layui-btn layui-btn-small" onclick="order_view('系统订单号:<{$vo.out_trade_id|security_js_html}>','<{:U('User/Agent/show',['oid'=>$vo[pay_orderid]])}>',600,400)">查看</button>
 
                 </td>
 
@@ -270,11 +270,11 @@
         //   window.location.href ="<{:U('User/Order/exportorder',array('orderid'=>$orderid,'createtime'=>$createtime,'successtime'=>$successtime,'status'=>$status,'memberid'=>$memberid))}>";
         var down_url="User/Order/exportorder";
         var where = {
-            'memberid': "<{$_GET['memberid']}>",
-            'orderid': "<{$_GET['orderid']}>",
-            'createtime': "<{$_GET['createtime']}>",
-            'successtime': "<{$_GET['successtime']}>",
-            'status': "<{$_GET['status']}>",
+            'memberid': "<{$_GET['memberid']|security_js_string}>",
+            'orderid': "<{$_GET['orderid']|security_js_string}>",
+            'createtime': "<{$_GET['createtime']|security_js_string}>",
+            'successtime': "<{$_GET['successtime']|security_js_string}>",
+            'status': "<{$_GET['status']|security_js_string}>",
         };
         layer.confirm('下载中，请到“下载中心”查询，请勿重复下载', function (index) {
             $.ajax({

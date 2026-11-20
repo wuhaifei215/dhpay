@@ -55,7 +55,7 @@
             </div>
             <div class="layui-input-inline">
               <input type="text" class="layui-input" name="regdatetime" id="regtime"
-                     placeholder="起始时间" value="<{$regdatetime}>">
+                     placeholder="起始时间" value="<{$regdatetime|security_html}>">
             </div>
           </div>
           <div class="layui-inline">
@@ -89,7 +89,7 @@
         <tbody>
         <volist name="list" id="vo">
           <tr>
-            <td><{$vo.invitecode}></td>
+            <td><{$vo.invitecode|security_html}></td>
             <td><a href="#" onClick="javascript:window.open('<{$siteurl}><{:U("User/Login/register","invitecode=".$vo["invitecode"])}>');">注册地址</a></td>
             <td><{$vo["fmusernameid"]}></td>
             <td><{$vo["is_admin"]}></td>

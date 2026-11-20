@@ -46,7 +46,7 @@
               <select name="currency">
                 <option value="">全部国家</option>
                 <volist name="country" id="co">
-                  <option <if condition="$currency eq $co['currency']">selected</if> value="<{$co.currency}>"><{$co.title}>(<{$co.currency}>)</option>
+                  <option <if condition="$currency eq $co['currency']">selected</if> value="<{$co.currency|security_html}>"><{$co.title|security_html}>(<{$co.currency|security_html}>)</option>
                 </volist>
               </select>
             </div>
@@ -105,7 +105,7 @@
                 <option value="">全部通道</option>
                 <volist name="tongdaolist" id="vo">
                   <option <if condition="$tongdao eq $vo['id']">selected</if>
-                  value="<{$vo.id}>"><{$vo.title}></option>
+                  value="<{$vo.id}>"><{$vo.title|security_html}></option>
                 </volist>
               </select>
             </div>
@@ -118,7 +118,7 @@
           <!--      <if condition="$accountlist">-->
           <!--        <volist name="accountlist" id="vo">-->
           <!--          <option <if condition="$account eq $vo['id']">selected</if>-->
-          <!--          value="<{$vo.id}>"><{$vo.title}></option>-->
+          <!--          value="<{$vo.id}>"><{$vo.title|security_html}></option>-->
           <!--        </volist>-->
           <!--      </if>-->
           <!--    </select>-->
@@ -182,7 +182,7 @@
       <!--</if>-->
       <blockquote class="layui-elem-quote" style="font-size:14px;padding:8px;color:red;">
         <volist name="country" id="co">
-          <if condition="$currency eq $co['currency']"><span style="color:#333;">当前国家：</span><{$co['title']}>(<{$co['currency']}>)</if>
+          <if condition="$currency eq $co['currency']"><span style="color:#333;">当前国家：</span><{$co['title']|security_html}>(<{$co['currency']|security_html}>)</if>
         </volist>
         <if condition="$currency eq ''">请选择国家</if>
       </blockquote>
@@ -207,17 +207,17 @@
           <tbody>
           <volist name="list" id="vo">
             <tr>
-              <td><{$vo.id}><br><{$vo.pay_bankname}><br><{$vo.pay_zh_tongdao}> — <{$vo.pay_channel_account}></td>
+              <td><{$vo.id}><br><{$vo.pay_bankname|security_html}><br><{$vo.pay_zh_tongdao|security_html}> — <{$vo.pay_channel_account|security_html}></td>
               <td>
                     <{$vo.pay_memberid}>
                     <br>
                     <{$vo.no_read}>
               </td>
-              <td style="text-align:center; color:#090;"><{$vo[pay_orderid]}>
+              <td style="text-align:center; color:#090;"><{$vo[pay_orderid]|security_html}>
                 <br>
-                <{$vo[out_trade_id]}>
+                <{$vo[out_trade_id]|security_html}>
                 <br>
-                <{$vo[three_orderid]}>
+                <{$vo[three_orderid]|security_html}>
               </td>
               <td style="text-align:center; color:#060"><{$vo.pay_amount}></td>
               <td style="text-align:center; color:#666"><{$vo.pay_poundage}></td>
@@ -225,14 +225,14 @@
               <td style="text-align:center;"><{$vo.pay_applydate|date='Y-m-d H:i:s',###}><br><if condition="$vo[pay_successdate]"><{$vo.pay_successdate|date='Y-m-d H:i:s',###}><else/> --- </if></td>
               <td>
                 <volist name="country" id="co">
-                  <if condition="$vo.currency eq $co['currency']"><{$co['title']}>(<{$co['currency']}>)</if>
+                  <if condition="$vo.currency eq $co['currency']"><{$co['title']|security_html}>(<{$co['currency']|security_html}>)</if>
                 </volist>
               </td>
-              <td style="text-align:center;"><{$vo.pay_productname}></td>
+              <td style="text-align:center;"><{$vo.pay_productname|security_html}></td>
               <td style="text-align:center; color:#369"><{$vo['pay_status']|status=###}></td>
               <td>
-                <button class="layui-btn layui-btn-small" onclick="order_view('系统订单号:<{$vo.pay_orderid}>','<{:U('Admin/Order/show',['oid'=>$vo[id]])}>',600,400)">查看</button>
-                <button class="layui-btn layui-btn-small" onclick="order_view('系统订单号:<{$vo.pay_orderid}>','<{:U('Admin/Order/showLog',['orderid'=>$vo[pay_orderid]])}>',1000,600)">日志</button>
+                <button class="layui-btn layui-btn-small" onclick="order_view('系统订单号:<{$vo.pay_orderid|security_js_html}>','<{:U('Admin/Order/show',['oid'=>$vo[id]])}>',600,400)">查看</button>
+                <button class="layui-btn layui-btn-small" onclick="order_view('系统订单号:<{$vo.pay_orderid|security_js_html}>','<{:U('Admin/Order/showLog',['orderid'=>$vo[pay_orderid]])}>',1000,600)">日志</button>
                 <eq name="vo.pay_status" value="0">
                   <button class="layui-btn layui-btn-small layui-btn-danger" onclick="setOrderPaid('设置订单为已支付','<{:U('Admin/Order/setOrderPaid',['orderid'=>$vo[id]])}>',600,350)">设置为成功</button>
                   <button class="layui-btn layui-btn-small layui-btn-danger" style="margin-left: 10px" onclick="setOrderPaid('设置订单为失败','<{:U('Admin/Order/setnOrderPaid',['orderid'=>$vo[id]])}>',600,350)">设置为失败</button>
@@ -421,9 +421,9 @@
     }
     $('#export').on('click',function(){
         var loading = '';
-        var createtime = "<{$_GET['createtime']}>";
+        var createtime = "<{$_GET['createtime']|security_js_string}>";
         var times1 = createtime.split('|');
-        var successtime = "<{$_GET['successtime']}>";
+        var successtime = "<{$_GET['successtime']|security_js_string}>";
         var times2 = successtime.split('|');
         if(!createtime && !successtime){
             layer.alert('请按时间条件搜索后导出',{icon: 5});
@@ -437,15 +437,15 @@
         
         var down_url="Admin/Order/exportorder";
         var where = {
-            'memberid': "<{$_GET['memberid']}>",
-            'orderid': "<{$_GET['orderid']}>",
-            'out_trade_id': "<{$_GET['out_trade_id']}>",
-            'createtime': "<{$_GET['createtime']}>",
-            'successtime': "<{$_GET['successtime']}>",
-            'tongdao': "<{$_GET['tongdao']}>",
-            'bank': "<{$_GET['bank']}>",
-            'status': "<{$_GET['status']}>",
-            'currency' : "<{$_GET['currency']}>",
+            'memberid': "<{$_GET['memberid']|security_js_string}>",
+            'orderid': "<{$_GET['orderid']|security_js_string}>",
+            'out_trade_id': "<{$_GET['out_trade_id']|security_js_string}>",
+            'createtime': "<{$_GET['createtime']|security_js_string}>",
+            'successtime': "<{$_GET['successtime']|security_js_string}>",
+            'tongdao': "<{$_GET['tongdao']|security_js_string}>",
+            'bank': "<{$_GET['bank']|security_js_string}>",
+            'status': "<{$_GET['status']|security_js_string}>",
+            'currency' : "<{$_GET['currency']|security_js_string}>",
         };
         layer.confirm('确认下载后，请到“下载中心”查询，请勿重复下载', function (index) {
             $.ajax({

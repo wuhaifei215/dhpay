@@ -233,6 +233,44 @@ function create_tables($db, $prefix = '')
     }
 }
 
+function install_database_config($config)
+{
+    if (!is_array($config)) {
+        return null;
+    }
+
+    $keys = ['DB_TYPE', 'DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PWD', 'DB_PREFIX'];
+    $values = [];
+    foreach ($keys as $key) {
+        $value = $config[$key] ?? ($key === 'DB_PWD' ? '' : null);
+        if (!is_string($value) || ($value === '' && $key !== 'DB_PWD')) {
+            return null;
+        }
+        $values[$key] = $value;
+    }
+
+    if (strtolower($values['DB_TYPE']) !== 'mysql'
+        || !preg_match('/\A[A-Za-z0-9_.:\[\]-]+\z/', $values['DB_HOST'])
+        || !preg_match('/\A[A-Za-z0-9_]+\z/', $values['DB_NAME'])
+        || !preg_match('/\A[A-Za-z0-9_]+\z/', $values['DB_PREFIX'])) {
+        return null;
+    }
+
+    $values['DB_TYPE'] = 'mysql';
+    $values['DB_PORT'] = '3306';
+    return $values;
+}
+
+function install_request_host()
+{
+    $host = $_SERVER['HTTP_HOST'] ?? null;
+    if (!is_string($host)
+        || !preg_match('/\A(?:[A-Za-z0-9.-]+|\[[0-9a-fA-F:]+\])(?::[0-9]{1,5})?\z/', $host)) {
+        return null;
+    }
+    return $host;
+}
+
 /**
  * 写入配置文件
  * @param  array $config 配置信息
@@ -242,12 +280,16 @@ function write_config($config)
     if (is_array($config)) {
         //读取配置内容
         $conf = file_get_contents(MODULE_PATH . 'Data/config.tpl');
-        //替换配置项
+        // 替换完整的 PHP 字符串字面量，保留密码中的引号和反斜杠。
+        $replacements = [];
         foreach ($config as $name => $value) {
-            $conf = str_replace("[{$name}]", $value, $conf);
+            $replacements["'[{$name}]'"] = var_export($value, true);
+        }
+        if ($conf !== false) {
+            $conf = strtr($conf, $replacements);
         }
         //写入应用配置文件
-        if (file_put_contents(CONF_PATH . './db.php', $conf)) {
+        if ($conf !== false && file_put_contents(CONF_PATH . './db.php', $conf) !== false) {
             show_msg('配置文件写入成功');
         } else {
             show_msg('配置文件写入失败！', 'error');

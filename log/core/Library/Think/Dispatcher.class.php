@@ -254,7 +254,10 @@ class Dispatcher {
      * 获得控制器的命名空间路径 便于插件机制访问
      */
     static private function getSpace($var,$urlCase) {
-        $space  =   !empty($_GET[$var])?strip_tags($_GET[$var]):'';
+        $space = !empty($_GET[$var]) ? $_GET[$var] : '';
+        if ($space !== '') {
+            security_assert_route_name($space, true);
+        }
         unset($_GET[$var]);
         return $space;
     }
@@ -264,6 +267,7 @@ class Dispatcher {
      */
     static private function getController($var,$urlCase) {
         $controller = (!empty($_GET[$var])? $_GET[$var]:C('DEFAULT_CONTROLLER'));
+        security_assert_route_name($controller, true);
         unset($_GET[$var]);
         if($maps = C('URL_CONTROLLER_MAP')) {
             if(isset($maps[strtolower($controller)])) {
@@ -291,6 +295,7 @@ class Dispatcher {
         $action   = !empty($_POST[$var]) ?
             $_POST[$var] :
             (!empty($_GET[$var])?$_GET[$var]:C('DEFAULT_ACTION'));
+        security_assert_route_name($action);
         unset($_POST[$var],$_GET[$var]);
         if($maps = C('URL_ACTION_MAP')) {
             if(isset($maps[strtolower(CONTROLLER_NAME)])) {
@@ -321,6 +326,7 @@ class Dispatcher {
      */
     static private function getModule($var) {
         $module   = (!empty($_GET[$var])?$_GET[$var]:C('DEFAULT_MODULE'));
+        security_assert_route_name($module);
         unset($_GET[$var]);
         if($maps = C('URL_MODULE_MAP')) {
             if(isset($maps[strtolower($module)])) {

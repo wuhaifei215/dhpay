@@ -10,9 +10,9 @@
                 <tbody>
                 <volist name="data" id="vo">
                     <tr>
-                        <td><{$vo.zh_payname}></td>
-                        <td><input type="text" class="form-control" name="feilv[<{$vo.id}>][]" value="<{$vo.feilv}>" placeholder="<{$vo.zh_payname}>运营费率"></td>
-                        <td><input type="text" class="form-control" name="feilv[<{$vo.id}>][]" value="<{$vo.fengding}>" placeholder="<{$vo.zh_payname}>封顶费率"></td>
+                        <td><{$vo.zh_payname|security_html}></td>
+                        <td><input type="text" class="form-control" name="feilv[<{$vo.id}>][]" value="<{$vo.feilv}>" placeholder="<{$vo.zh_payname|security_html}>运营费率"></td>
+                        <td><input type="text" class="form-control" name="feilv[<{$vo.id}>][]" value="<{$vo.fengding}>" placeholder="<{$vo.zh_payname|security_html}>封顶费率"></td>
                     </tr>
                 </volist>
 

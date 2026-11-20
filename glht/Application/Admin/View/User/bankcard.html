@@ -9,7 +9,7 @@
     <label for="websitename">银行名称</label>
     <select class="form-control" id="bankname" name="bankname">
         <volist name="banklist" id="vobank">
-            <option value="<{$vobank.bankname}>"><{$vobank.bankname}></option>
+            <option value="<{$vobank.bankname|security_html}>"><{$vobank.bankname|security_html}></option>
         </volist>
     </select>
 </div>

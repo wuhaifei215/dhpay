@@ -12,14 +12,14 @@
                             <div class="layui-form-item layui-inline">
                                 <label class="layui-form-label">订单号</label>
                                 <div class="layui-input-inline">
-                                    <input type="text" name="orderid" value="<{$orderid}>" placeholder="请输入订单号" class="layui-input">
+                                    <input type="text" name="orderid" value="<{$orderid|security_html}>" placeholder="请输入订单号" class="layui-input">
                                 </div>
                             </div>
                             <div class="layui-form-item layui-inline">
                                 <label class="layui-form-label">记录时间</label>
                                 <div class="layui-input-inline" style="width:280px;">
                                     <input type="text" class="layui-input" name="createtime" id="createtime"
-                                           placeholder="起始时间" value="<{$createtime}>" autocomplete="off">
+                                           placeholder="起始时间" value="<{$createtime|security_html}>" autocomplete="off">
                                 </div>
                             </div>
                             <!--<div class="layui-form-item layui-inline">-->
@@ -87,8 +87,8 @@
                             <volist name="list" id="vo">
                                 <tr>
                                     <td><{$vo.id}></td>
-                                    <td style="text-align:center;"><{$vo.transid}><br/><{$vo.orderid}></td>
-                                    <td style="text-align:center;"><{$vo["currency"]}></td>
+                                    <td style="text-align:center;"><{$vo.transid|security_html}><br/><{$vo.orderid|security_html}></td>
+                                    <td style="text-align:center;"><{$vo["currency"]|security_html}></td>
                                     <td style="text-align:center;"><{$vo.ymoney}></td>
                                     <td>
                                         <if condition="$vo[ymoney] gt $vo[gmoney]">
@@ -100,9 +100,9 @@
                                         </span>
                                     </td>
                                     <td style="text-align:center;"><{$vo.gmoney}></td>
-                                    <td style="text-align:center;"><{$vo.datetime}></td>
+                                    <td style="text-align:center;"><{$vo.datetime|security_html}></td>
                                     <!--<td style="text-align:center; color:#060">-->
-                                    <!--    <{$vo["tcuserid"]|getParentName=###,1}>-->
+                                    <!--    <{$vo["tcuserid"]|getParentName=###,1|security_html}>-->
                                     <!--    <br>-->
                                     <!--    <{$vo.tcdengji}>&nbsp;-->
                                     <!--</td>-->
@@ -134,7 +134,7 @@
                                         <if condition="$vo.lx == 1 or $vo.lx == 9">
                                             <{:huoquddlx($vo.transid)}>
                                             <else />
-                                            <{$vo['contentstr']}>
+                                            <{$vo['contentstr']|security_html}>
                                         </if>
                                     </td>
                                 </tr>

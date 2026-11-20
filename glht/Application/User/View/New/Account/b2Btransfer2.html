@@ -28,7 +28,7 @@
                                     <if condition="$k%2 eq 1">
                                     <tr class="layui-table channel_tr">
                                     </if>
-                                        <td style="background-color:#8da6f3;"><{$vo.username}></td>
+                                        <td style="background-color:#8da6f3;"><{$vo.username|security_html}></td>
                                         <td><span style="color: red;font-weight: 600;"><{$vo.balance}></span></td>
                                     <if condition="$k%2 eq 0">
                                     <tr/>
@@ -115,7 +115,7 @@
         //监听提交
         form.on('submit(save)', function(data){
             var a_num =0;
-            var currency ='<{$currency}>';
+            var currency ='<{$currency|security_js_string}>';
             layer.confirm('请确认目标用户及金额', {
                 btn: ['确定','取消'] //按钮
             }, function(){

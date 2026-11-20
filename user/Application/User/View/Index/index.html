@@ -31,7 +31,7 @@
           <a data-toggle="dropdown" class="dropdown-toggle" href="#">
                 <span >
                     <span class=" m-t-xs">
-                       <{$fans.username}> (ID: <{$fans.memberid}>)
+                       <{$fans.username|security_html}> (ID: <{$fans.memberid|security_html}>)
                     </span>
                 </span>
           </a>

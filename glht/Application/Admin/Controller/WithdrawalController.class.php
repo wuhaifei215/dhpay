@@ -1000,7 +1000,7 @@ class WithdrawalController extends BaseController
             $Wttklist = D('Wttklist');
             $tables = $Wttklist->getTables();
             foreach ($tables as $v){
-                $withdraw = $Wttklist->table($v)->where('id='.$id)->find();
+                $withdraw = $Wttklist->table($v)->where(['id' => $id])->find();
                 if(!empty($withdraw)){
                     $tableName = $v;
                     break;
@@ -1513,31 +1513,42 @@ class WithdrawalController extends BaseController
                 }
             }
 
-            $ids = I('post.id', '');
+            $ids = I('post.id', '', false);
+            if (!is_string($ids)) {
+                $this->ajaxReturn(['status' => 0, 'msg' => '订单ID格式错误']);
+                return;
+            }
             UserLogService::HTwrite(3, '批量驳回代付', '批量驳回：'. $ids);
             $ids = explode(',', trim($ids, ','));
             if(empty($ids)){
                 UserLogService::HTwrite(3, '批量驳回代付', '批量驳回代付,失败：缺少订单ID');
                 $this->ajaxReturn(['status' => 0, 'msg' => '缺少订单ID']);
             }
-            $tableName = 'Wttklist';
             $Wttklist = D('Wttklist');
             $tables = $Wttklist->getTables();
 
             $success = $fail = 0;
-            foreach ($ids as $k => $iv) {
+            foreach ($ids as $iv) {
                 M()->startTrans();
                 try {
-                    if (intval($iv)) {
+                    if (ctype_digit($iv) && (int) $iv > 0) {
+                        $withdraw = null;
+                        $tableName = null;
                         foreach ($tables as $v){
-                            $withdraw = $Wttklist->table($v)->where('id='.$iv)->find();
+                            $withdraw = $Wttklist->table($v)->where(['id' => $iv])->find();
                             if(!empty($withdraw)){
                                 $tableName = $v;
                                 break;
                             }
                         }
+                        if (!$withdraw) {
+                            M()->rollback();
+                            $fail++;
+                            continue;
+                        }
                         $orderid = $withdraw['orderid'];
                         if($withdraw['status']!=0){
+                            M()->rollback();
                             UserLogService::HTwrite(3, '批量驳回代付', $iv . '-驳回代付,失败。状态:' . $withdraw['status']);
                             $fail++;
                             continue;
@@ -1546,6 +1557,7 @@ class WithdrawalController extends BaseController
                         //设置redis标签，防止重复执行
                         $redis = $this->redis_connect();
                         if($redis->get('refund_' . $orderid)){
+                            M()->rollback();
                             UserLogService::HTwrite(3, '批量驳回代付', $iv . '-驳回操作，重复操作');
                             $fail++;
                             continue;
@@ -1554,7 +1566,7 @@ class WithdrawalController extends BaseController
 
                         $memo = '驳回代付-' . date('Y-m-d H:i:s') . ';' . $withdraw['memo'];
 
-                        $Rejsct = Reject(['id' => $iv, 'status' => '6','message'=> '驳回代付']);
+                        $Rejsct = Reject(['id' => $iv, 'status' => '6', 'message' => '驳回代付'], [], $tableName);
                         if($Rejsct){
                             M()->commit();
                             UserLogService::HTwrite(3, '批量驳回代付', $iv . '-驳回代付,成功。');
@@ -2208,7 +2220,7 @@ class WithdrawalController extends BaseController
             $Wttklist = D('Wttklist');
             $tables = $Wttklist->getTables();
             foreach ($tables as $v){
-                $withdraw = $Wttklist->table($v)->where('id='.$id)->find();
+                $withdraw = $Wttklist->table($v)->where(['id' => $id])->find();
                 if(!empty($withdraw)){
                     $tableName = $v;
                     break;

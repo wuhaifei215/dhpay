@@ -38,16 +38,16 @@
                         <volist name="list" id="v">
                             <tr>
                                 <td><{$v.id}></td>
-                                <td><{$v.userid}></td>
-                                <td><{$v.authtoken}></td>
-                                <td><{$v.expiredate}></td>
-                                <td><{$v.title}> -- {<if condition="$v['online'] neq ''">在线<else/><strong style="color: red;">不在线</strong></if>}
+                                <td><{$v.userid|security_html}></td>
+                                <td><{$v.authtoken|security_html}></td>
+                                <td><{$v.expiredate|security_html}></td>
+                                <td><{$v.title|security_html}> -- {<if condition="$v['online'] neq ''">在线<else/><strong style="color: red;">不在线</strong></if>}
                                 </td>
                                 <td><{$v.all_amount}></td>
                                 <td><{$v.day_amount}></td>
                                 <td>
                                     <a onclick="admin_edit('编辑客户端','<{:U('JavaHT/editclient',['id'=>$v[id]])}>',540,440)" class="layui-btn layui-btn-mini layui-btn-normal"><i class="layui-icon"> &#xe642;</i>编辑</a>
-                                    <a onclick="admin_del(this,'<{$v[id]}>')" class="layui-btn layui-btn-danger layui-btn-mini"><i class="layui-icon"> &#xe640;</i>删除</a>
+                                    <a onclick="admin_del(this,'<{$v[id]|intval}>')" class="layui-btn layui-btn-danger layui-btn-mini"><i class="layui-icon"> &#xe640;</i>删除</a>
                                 </td>
                             </tr>
                         </volist>

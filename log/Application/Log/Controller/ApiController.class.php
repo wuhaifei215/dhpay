@@ -73,25 +73,32 @@ class ApiController extends Controller
 //            $where['user_id'] = $this->memberid;
 //        }
         $this->order_id = I('post.order_id', '');
+        if (!is_string($this->order_id)) {
+            $this->showmessage('订单号异常！');
+        }
         if ($this->order_id) {
             $where['order_id'] = $this->order_id;
         }
         $this->business_type = I("request.business_type", '');
+        if (!is_string($this->business_type)) {
+            $this->showmessage('业务类型异常！');
+        }
         if ($this->business_type) {
             $where['business_type'] = $this->business_type;
         }
         $this->oper_ip = I('post.oper_ip', '');
+        if (!is_string($this->oper_ip)) {
+            $this->showmessage('操作 IP 异常！');
+        }
         if ($this->oper_ip) {
             $where['oper_ip'] = $this->oper_ip;
         }
         $this->create_time = I('post.create_time', '');
-        $create_time = explode('|',$this->create_time);
-        if (!$this->create_time) {
-            $this->showmessage('请输入查询时间异常！');
+        $createTime = is_string($this->create_time) ? explode('|', $this->create_time) : [];
+        if (count($createTime) !== 2 || $createTime[0] === '' || $createTime[1] === '') {
+            $this->showmessage('请输入有效的查询时间范围！');
         }
-        if ($this->create_time) {
-            $where['create_time'] = ['between',$create_time];
-        }
+        $where['create_time'] = ['between', $createTime];
         
         $this->getadd();
         $log_data = $this->AddLogmodel->table($this->tableName)->where($where)->limit('0,30')->order('id DESC')->select();
@@ -107,10 +114,13 @@ class ApiController extends Controller
         // $post_data = I('post.');
         // log_place_order('log', "post提交", json_encode($post_data, 320));    //日志
         $this->memberid = I("request.memberid");
-        if (empty($this->memberid) || $this->memberid <= 0) {
+        if (!is_string($this->memberid) || !ctype_digit($this->memberid) || $this->memberid <= 0) {
             $this->showmessage("请输入商户编号!");
         }
         $this->order_id = I('post.order_id', '');
+        if (!is_string($this->order_id)) {
+            $this->showmessage('订单号异常！');
+        }
         // if (!$this->order_id) {
         //     $this->showmessage('订单号异常！');
         // }

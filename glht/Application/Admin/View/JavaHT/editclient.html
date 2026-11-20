@@ -5,7 +5,7 @@
             <div class="layui-form-item">
                 <label class="layui-form-label">客户端Id：</label>
                 <div class="layui-input-inline">
-                    <input type="text" name="userid" value="<{$admin_info['userid']}>" lay-verify="required"
+                    <input type="text" name="userid" value="<{$admin_info['userid']|security_html}>" lay-verify="required"
                            placeholder="请输入用户名" autocomplete="off" id="userid" class="layui-input">
                     <input type="hidden" name="id" value="<{$admin_info.id}>"/>
                 </div>
@@ -13,7 +13,7 @@
             <div class="layui-form-item">
                 <label class="layui-form-label">授权码：</label>
                 <div class="layui-input-inline">
-                    <input type="text" name="authtoken" value="<{$admin_info['authtoken']}>" lay-verify="required"
+                    <input type="text" name="authtoken" value="<{$admin_info['authtoken']|security_html}>" lay-verify="required"
                            placeholder="请输入用户名" autocomplete="off" id="authtoken" class="layui-input">
                     <input type="hidden" name="id" value="<{$admin_info.id}>"/>
                 </div>
@@ -21,7 +21,7 @@
             <div class="layui-form-item">
                 <label class="layui-form-label">授权码过期时间：</label>
                 <div class="layui-input-inline">
-                    <input type="text" name="expiredate" value="<{$admin_info['expiredate']}>" lay-verify="required"
+                    <input type="text" name="expiredate" value="<{$admin_info['expiredate']|security_html}>" lay-verify="required"
                            placeholder="请选择时间" autocomplete="off" id="expiredate" class="layui-input">
                     <input type="hidden" name="id" value="<{$admin_info.id}>"/>
                 </div>

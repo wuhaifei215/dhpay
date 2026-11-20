@@ -126,10 +126,20 @@ class ApiController extends Controller
                 'edited_channel_post', 'callback_query',
             ]),
         ];
-        $result = json_decode($this->curlPost($url, $data), true);
+        $diagnostics = [];
+        $response = $this->curlPost($url, $data, $diagnostics);
+        if ($response === false) {
+            throw new \RuntimeException('设置 webhook 失败：cURL 错误 ' . $diagnostics['errno']
+                . '，' . $diagnostics['error']);
+        }
+        $result = json_decode($response, true);
         if (!is_array($result) || ($result['ok'] ?? false) !== true
             || ($result['result'] ?? false) !== true) {
-            throw new \RuntimeException('设置 webhook 失败，请检查网络、Token 和回调域名');
+            $description = is_array($result) && isset($result['description']) && is_string($result['description'])
+                ? str_replace([$this->token, $this->webhookSecret], '[REDACTED]', $result['description'])
+                : '响应不是有效的 Telegram 注册结果';
+            throw new \RuntimeException('设置 webhook 失败：HTTP ' . $diagnostics['http_code']
+                . '，' . $description);
         }
         echo "域名绑定成功！\n";
     }

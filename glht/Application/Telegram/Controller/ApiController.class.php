@@ -139,10 +139,20 @@ class ApiController extends Controller
     {
         $this->requireWebhookManagement();
         $url = 'https://api.telegram.org/bot' . $this->token . '/getWebhookInfo';
-        $result = json_decode($this->curlPost($url, []), true);
+        $diagnostics = [];
+        $response = $this->curlPost($url, [], $diagnostics);
+        if ($response === false) {
+            throw new \RuntimeException('查询 webhook 失败：cURL 错误 ' . $diagnostics['errno']
+                . '，' . $diagnostics['error']);
+        }
+        $result = json_decode($response, true);
         if (!is_array($result) || ($result['ok'] ?? false) !== true
             || !is_array($result['result'] ?? null)) {
-            throw new \RuntimeException('查询 webhook 失败');
+            $description = is_array($result) && isset($result['description']) && is_string($result['description'])
+                ? str_replace($this->token, '[REDACTED]', $result['description'])
+                : '响应不是有效的 Telegram 查询结果';
+            throw new \RuntimeException('查询 webhook 失败：HTTP ' . $diagnostics['http_code']
+                . '，' . $description);
         }
         $info = $result['result'];
         $info['matches_expected_url'] = ($info['url'] ?? '') === $this->callback;
@@ -1674,9 +1684,10 @@ class ApiController extends Controller
         $redis->auth(C('REDIS_PWD'));
         return $redis;
     }
-    protected function curlPost($url, $data){
+    protected function curlPost($url, $data, &$diagnostics = null){
         $ch = curl_init();
         curl_setopt($ch, CURLOPT_URL, $url);
+        curl_setopt($ch, CURLOPT_IPRESOLVE, CURL_IPRESOLVE_V4);
         curl_setopt($ch, CURLOPT_POST, 1);
         curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
@@ -1689,6 +1700,11 @@ class ApiController extends Controller
         $file_contents = curl_exec($ch);
         //获取错误编码
         $curlErrno = curl_errno($ch);
+        $diagnostics = [
+            'errno' => $curlErrno,
+            'error' => str_replace($this->token, '[REDACTED]', curl_error($ch)),
+            'http_code' => curl_getinfo($ch, CURLINFO_HTTP_CODE),
+        ];
         if($curlErrno){
             log_place_order($this->code . '_curlPostError', "curlcode", $curlErrno);    //日志
             log_place_order($this->code . '_curlPostError', "curlErrno", str_replace($this->token, '[REDACTED]', curl_error($ch)));    //日志

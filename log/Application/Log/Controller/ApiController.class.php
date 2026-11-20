@@ -28,7 +28,7 @@ class ApiController extends Controller
     protected $PaymentLogmodel;
     protected $NotifyLogmodel;
     protected $tableName;
-    
+
     public function __construct()
     {
         parent::__construct();
@@ -73,33 +73,26 @@ class ApiController extends Controller
 //            $where['user_id'] = $this->memberid;
 //        }
         $this->order_id = I('post.order_id', '');
-        if (!is_string($this->order_id)) {
-            $this->showmessage('订单号异常！');
-        }
         if ($this->order_id) {
             $where['order_id'] = $this->order_id;
         }
         $this->business_type = I("request.business_type", '');
-        if (!is_string($this->business_type)) {
-            $this->showmessage('业务类型异常！');
-        }
         if ($this->business_type) {
             $where['business_type'] = $this->business_type;
         }
         $this->oper_ip = I('post.oper_ip', '');
-        if (!is_string($this->oper_ip)) {
-            $this->showmessage('操作 IP 异常！');
-        }
         if ($this->oper_ip) {
             $where['oper_ip'] = $this->oper_ip;
         }
         $this->create_time = I('post.create_time', '');
-        $createTime = is_string($this->create_time) ? explode('|', $this->create_time) : [];
-        if (count($createTime) !== 2 || $createTime[0] === '' || $createTime[1] === '') {
-            $this->showmessage('请输入有效的查询时间范围！');
+        $create_time = explode('|',$this->create_time);
+        if (!$this->create_time) {
+            $this->showmessage('请输入查询时间异常！');
         }
-        $where['create_time'] = ['between', $createTime];
-        
+        if ($this->create_time) {
+            $where['create_time'] = ['between',$create_time];
+        }
+
         $this->getadd();
         $log_data = $this->AddLogmodel->table($this->tableName)->where($where)->limit('0,30')->order('id DESC')->select();
         $order_data = [
@@ -108,24 +101,21 @@ class ApiController extends Controller
         ];
         echo json_encode($order_data, 320);
     }
-    
+
     protected function firstCheckParams()
     {
         // $post_data = I('post.');
         // log_place_order('log', "post提交", json_encode($post_data, 320));    //日志
         $this->memberid = I("request.memberid");
-        if (!is_string($this->memberid) || !ctype_digit($this->memberid) || $this->memberid <= 0) {
+        if (empty($this->memberid) || $this->memberid <= 0) {
             $this->showmessage("请输入商户编号!");
         }
         $this->order_id = I('post.order_id', '');
-        if (!is_string($this->order_id)) {
-            $this->showmessage('订单号异常！');
-        }
         // if (!$this->order_id) {
         //     $this->showmessage('订单号异常！');
         // }
     }
-        
+
     protected function secondCheckParams()
     {
         $this->title = I("request.title", '');
@@ -172,7 +162,7 @@ class ApiController extends Controller
         // if (!$this->error_msg) {
         //     $this->showmessage('错误消息异常！');
         // }
-        
+
         $this->cost_time = I("request.cost_time");
         // if (!$this->cost_time) {
         //     $this->showmessage('执行时间异常！');
@@ -181,9 +171,9 @@ class ApiController extends Controller
         if (!$this->create_time) {
             $this->showmessage('创建时间异常！');
         }
-        
+
     }
-        
+
     protected function thirdCheckParams()
     {
         $this->title = I("request.title", '');
@@ -214,10 +204,10 @@ class ApiController extends Controller
         if (!$this->create_time) {
             $this->showmessage('创建时间异常！');
         }
-        
+
     }
-    
-    
+
+
     /*************************商户提交*************************/
     //获取商户提交 数据库连接信息
     protected function getadd(){
@@ -229,7 +219,7 @@ class ApiController extends Controller
             $this->tableName = 'CustomAddLog';
         }
     }
-    
+
     public function addLog() {
         $this->thirdCheckParams();
         $log = [
@@ -252,8 +242,8 @@ class ApiController extends Controller
             echo $e;
         }
     }
-    
-    
+
+
     /*************************入款*************************/
     //获取入款 数据库连接信息
     protected function getReceipt(){
@@ -265,7 +255,7 @@ class ApiController extends Controller
             $this->tableName = 'CustomReceiptLog';
         }
     }
-    
+
     protected function getReceiptLog() {
         $where = [
 //            'user_id' =>$this->memberid,
@@ -328,7 +318,7 @@ class ApiController extends Controller
         $res = $this->ReceiptLogmodel->table($this->tableName)->where($where)->save($log);
         echo 'OJBK';
     }
-    
+
     /*************************出款*************************/
     //获取出款 数据库连接信息
     protected function getPayment(){
@@ -336,7 +326,7 @@ class ApiController extends Controller
         $this->PaymentLogmodel = D('PaymentLog');
         $this->tableName = $this->PaymentLogmodel->getRealTableName($date);
     }
-    
+
     protected function getPaymentLog() {
         $where = [
 //            'user_id' =>$this->memberid,
@@ -399,8 +389,8 @@ class ApiController extends Controller
         $res = $this->PaymentLogmodel->table($this->tableName)->where($where)->save($log);
         echo 'OJBK';
     }
-    
-    
+
+
     /*************************入款回调*************************/
     //获取入款回调 数据库连接信息
     protected function getNotify(){
@@ -414,7 +404,7 @@ class ApiController extends Controller
         $this->NotifyLogmodel = D('NotifyLog');
         $this->tableName = $this->NotifyLogmodel->getRealTableName($date);
     }
-    
+
     protected function getNotifyLog() {
         $type = I("request.type", '');
         if($type ==1){
@@ -453,7 +443,7 @@ class ApiController extends Controller
         if (!$this->create_time) {
             $this->showmessage('创建时间异常！');
         }
-        
+
         $log = [
             'user_id' => $this->memberid,   //用户id
             'order_id' => $this->order_id,   //订单号
@@ -509,7 +499,7 @@ class ApiController extends Controller
 
 
     /*************************辅助方法*************************/
-        /**
+    /**
      * 错误返回
      * @param string $msg
      * @param array $fields
@@ -521,7 +511,7 @@ class ApiController extends Controller
         echo json_encode($data, 320);
         exit;
     }
-    
+
     protected function redis_connect(){
         //创建一个redis对象
         $redis = new \Redis();

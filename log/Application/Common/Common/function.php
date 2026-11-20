@@ -245,8 +245,8 @@ function getParentName($uid, $s = 0)
         return "总管理员";
     } else {
         if ($s == 0) {
-            $url = U('Admin/User/index', ['username' => $find['username']]);
-            return '<a href="' . security_html_url($url) . '">' . security_html($find['username']) . '</a>';
+            return '<a href="' . U('Admin/User/index', ['username' => $find['username']]) . '">' . $find["username"] .
+                '</a>';
         } else {
             return $find["username"];
         }
@@ -1536,11 +1536,7 @@ function PaymentLogs ($file, $text) {
  * @return bool
  */
 function Reject($Reject,$return=array(), $tableName='',$notifyurl=1) {
-    $id = isset($Reject['id']) ? $Reject['id'] : null;
-    if ((!is_int($id) && !is_string($id)) || !ctype_digit((string) $id) || (int) $id <= 0) {
-        return false;
-    }
-    $id = (int) $id;
+    $id = $Reject['id'];
     $message = $Reject['message'];
     $status = $Reject['status'];
     $contentstr = null;
@@ -1556,7 +1552,7 @@ function Reject($Reject,$return=array(), $tableName='',$notifyurl=1) {
         if($tableName == ''){
             $tables = $Wttklist->getTables();
             foreach ($tables as $v){
-                $withdraw = $Wttklist->table($v)->where(['id' => $id])->find();
+                $withdraw = $Wttklist->table($v)->where('id='.$id)->find();
                 if(!empty($withdraw)){
                     $tableName = $v;
                     break;
@@ -1627,7 +1623,7 @@ function Reject($Reject,$return=array(), $tableName='',$notifyurl=1) {
         $res = $Wttklist->table($tableName)->where(['id' => $id])->save($data);
         if($notifyurl==1){         //是否回调
             Automatic_Notify($withdraw['orderid']);
-		}
+        }
         if ($res === false) {
             return false;
         } else {
@@ -1642,68 +1638,68 @@ function Automatic_Notify ($orderid) {
     $redis->rPush('notifyList_DF', $orderid);
 }
 // function Automatic_Notify ($id, $tableName='') {
-    // $WttklistModel = D('Wttklist');
-    // if($tableName == ''){
-    //     $tables = $WttklistModel->getTables();
-    //     foreach ($tables as $v){
-    //         $wttklist = $WttklistModel->table($v)->where(['id' => $id])->find();
-    //         if(!empty($wttklist)){
-    //             $tableName = $v;
-    //             break;
-    //         }
-    //     }
-    // }else{
-    //     $wttklist = $WttklistModel->table($tableName)->where(['id' => $id])->find();
-    // }
-    // PaymentLogs( 'Automatic_Notify','处理订单 id:'.$id.' orderid: '.$wttklist['orderid'].' status: '.$wttklist['status']);
-    // $return_array = [ // 返回字段
-    //     "memberid" => $wttklist['userid'] + 10000, // 商户ID
-    //     'orderid' => $wttklist["out_trade_no"], //商户订单号
-    //     "transaction_id" => $wttklist['orderid'], //平台订单号
-    //     "amount" => $wttklist["money"], // 交易金额
-    //     "datetime" => date("YmdHis"), // 交易时间
-    //     "msg" => $wttklist['memo'], // 交易时间
-    // ];
-    // //判断状态
-    // if($wttklist['status'] == 2){
-    //     $return_array['returncode'] = '00';
-    // }elseif ($wttklist['status'] == 4 || $wttklist['status'] == 6){
-    //     $return_array['returncode'] = '11';
-    // }else{
-    //     PaymentLogs( 'Automatic_Notify','查询到的状态不符合提交！ id:'.$id.' orderid: '.$wttklist['orderid'].' status: '.$wttklist['status']);
-    //     return false;
-    // }
+// $WttklistModel = D('Wttklist');
+// if($tableName == ''){
+//     $tables = $WttklistModel->getTables();
+//     foreach ($tables as $v){
+//         $wttklist = $WttklistModel->table($v)->where(['id' => $id])->find();
+//         if(!empty($wttklist)){
+//             $tableName = $v;
+//             break;
+//         }
+//     }
+// }else{
+//     $wttklist = $WttklistModel->table($tableName)->where(['id' => $id])->find();
+// }
+// PaymentLogs( 'Automatic_Notify','处理订单 id:'.$id.' orderid: '.$wttklist['orderid'].' status: '.$wttklist['status']);
+// $return_array = [ // 返回字段
+//     "memberid" => $wttklist['userid'] + 10000, // 商户ID
+//     'orderid' => $wttklist["out_trade_no"], //商户订单号
+//     "transaction_id" => $wttklist['orderid'], //平台订单号
+//     "amount" => $wttklist["money"], // 交易金额
+//     "datetime" => date("YmdHis"), // 交易时间
+//     "msg" => $wttklist['memo'], // 交易时间
+// ];
+// //判断状态
+// if($wttklist['status'] == 2){
+//     $return_array['returncode'] = '00';
+// }elseif ($wttklist['status'] == 4 || $wttklist['status'] == 6){
+//     $return_array['returncode'] = '11';
+// }else{
+//     PaymentLogs( 'Automatic_Notify','查询到的状态不符合提交！ id:'.$id.' orderid: '.$wttklist['orderid'].' status: '.$wttklist['status']);
+//     return false;
+// }
 
-    // //预先写入数据
-    // $set = array(
-    //     'notifycount' => $wttklist['notifycount'] + 1, // 回调次数+1
-    //     'last_notify_time' => time()
-    // );
-    // $member_info = M('Member')->where(['id' => $wttklist['userid']])->find();
-    // if(!$member_info){
-    //     PaymentLogs( 'Automatic_Notify','查询到订单对应的用户！ id:'.$id.' $wttklist: '.json_encode($wttklist));
-    //     return false;
-    // }
-    // $sign = createSign($member_info['apikey'], $return_array);
-    // $return_array["sign"] = $sign;
-    // $return_array["extends"] = json_decode($wttklist["extends"]);
-    // $res = http_post_json($wttklist['notifyurl'], $return_array);
-    // //日志输出
-    // PaymentLogs( 'Automatic_Notify','id : '. $id . "通知地址：".$wttklist['notifyurl']."\r\n通知参数: ". json_encode($return_array)."\r\n返回内容: ".$res);
+// //预先写入数据
+// $set = array(
+//     'notifycount' => $wttklist['notifycount'] + 1, // 回调次数+1
+//     'last_notify_time' => time()
+// );
+// $member_info = M('Member')->where(['id' => $wttklist['userid']])->find();
+// if(!$member_info){
+//     PaymentLogs( 'Automatic_Notify','查询到订单对应的用户！ id:'.$id.' $wttklist: '.json_encode($wttklist));
+//     return false;
+// }
+// $sign = createSign($member_info['apikey'], $return_array);
+// $return_array["sign"] = $sign;
+// $return_array["extends"] = json_decode($wttklist["extends"]);
+// $res = http_post_json($wttklist['notifyurl'], $return_array);
+// //日志输出
+// PaymentLogs( 'Automatic_Notify','id : '. $id . "通知地址：".$wttklist['notifyurl']."\r\n通知参数: ". json_encode($return_array)."\r\n返回内容: ".$res);
 
-    // if($res == 'OK'){
-    //     switch ($wttklist['status']){
-    //         case 2:
-    //             $set['status'] = 3;
-    //             break;
-    //         case 4:
-    //             $set['status'] = 5;
-    //             break;
-    //     }
-    //     $WttklistModel->table($tableName)->where('id='.$wttklist['id'])->setField($set);
-    //     return true;
-    // }
-    // return false;
+// if($res == 'OK'){
+//     switch ($wttklist['status']){
+//         case 2:
+//             $set['status'] = 3;
+//             break;
+//         case 4:
+//             $set['status'] = 5;
+//             break;
+//     }
+//     $WttklistModel->table($tableName)->where('id='.$wttklist['id'])->setField($set);
+//     return true;
+// }
+// return false;
 // }
 
 /**

@@ -104,26 +104,17 @@ abstract class Driver
                 if (empty($config['dsn'])) {
                     $config['dsn'] = $this->parseDsn($config);
                 }
-                $options = $this->options;
                 if (version_compare(PHP_VERSION, '5.3.6', '<=')) {
                     // 禁用模拟预处理语句
-                    $options[PDO::ATTR_EMULATE_PREPARES] = false;
+                    $this->options[PDO::ATTR_EMULATE_PREPARES] = false;
                 }
-                if (stripos($config['dsn'], 'mysql:') === 0) {
-                    foreach (['PDO::MYSQL_ATTR_MULTI_STATEMENTS', 'PDO::MYSQL_ATTR_LOCAL_INFILE'] as $attribute) {
-                        if (defined($attribute)) {
-                            $options[constant($attribute)] = false;
-                        }
-                    }
-                }
-                $this->linkID[$linkNum] = new PDO($config['dsn'], $config['username'], $config['password'], $options);
+                $this->linkID[$linkNum] = new PDO($config['dsn'], $config['username'], $config['password'], $this->options);
             } catch (\PDOException $e) {
                 if ($autoConnection) {
                     trace($e->getMessage(), '', 'ERR');
                     return $this->connect($autoConnection, $linkNum);
                 } elseif ($config['debug']) {
-                    trace($e->getMessage(), '', 'ERR');
-                    E(PHP_SAPI === 'cli' ? $e->getMessage() : '数据库连接失败');
+                    E($e->getMessage());
                 }
             }
         }
@@ -289,13 +280,10 @@ abstract class Driver
         if (0 == $this->transTimes) {
             // 记录当前操作PDO
             $this->transPDO = $this->_linkID;
-            if (!$this->_linkID->beginTransaction()) {
-                $this->transPDO = null;
-                return false;
-            }
+            $this->_linkID->beginTransaction();
         }
         $this->transTimes++;
-        return true;
+        return;
     }
 
     /**
@@ -403,7 +391,7 @@ abstract class Driver
         trace($this->error, '', 'ERR');
         if ($this->config['debug']) {
             // 开启数据库调试模式
-            E(PHP_SAPI === 'cli' ? $this->error : '数据库操作失败');
+            E($this->error);
         } else {
             return $this->error;
         }
@@ -1030,7 +1018,7 @@ abstract class Driver
         if (!strpos($table, ',')) {
             //  单表更新支持order和lmit
             $sql .= $this->parseOrder(!empty($options['order']) ? $options['order'] : '')
-            . $this->parseLimit(!empty($options['limit']) ? $options['limit'] : '');
+                . $this->parseLimit(!empty($options['limit']) ? $options['limit'] : '');
         }
         $sql .= $this->parseComment(!empty($options['comment']) ? $options['comment'] : '');
         return $this->execute($sql, !empty($options['fetch_sql']) ? true : false);
@@ -1059,7 +1047,7 @@ abstract class Driver
         if (!strpos($table, ',')) {
             // 单表删除支持order和limit
             $sql .= $this->parseOrder(!empty($options['order']) ? $options['order'] : '')
-            . $this->parseLimit(!empty($options['limit']) ? $options['limit'] : '');
+                . $this->parseLimit(!empty($options['limit']) ? $options['limit'] : '');
         }
         $sql .= $this->parseComment(!empty($options['comment']) ? $options['comment'] : '');
         return $this->execute($sql, !empty($options['fetch_sql']) ? true : false);
@@ -1216,14 +1204,14 @@ abstract class Driver
         }
 
         if (!empty($this->config['deploy']))
-        // 采用分布式数据库
+            // 采用分布式数据库
         {
             $this->_linkID = $this->multiConnect($master);
         } else
-        // 默认单数据库
-        if (!$this->_linkID) {
-            $this->_linkID = $this->connect();
-        }
+            // 默认单数据库
+            if (!$this->_linkID) {
+                $this->_linkID = $this->connect();
+            }
 
     }
 
@@ -1249,7 +1237,7 @@ abstract class Driver
         if ($this->config['rw_separate']) {
             // 主从式采用读写分离
             if ($master)
-            // 主服务器写入
+                // 主服务器写入
             {
                 $r = $m;
             } else {

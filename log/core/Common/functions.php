@@ -373,9 +373,6 @@ function I($name, $default = '', $filter = null, $datas = null)
         default:
             return null;
     }
-    if (in_array(strtolower($method), ['get', 'post', 'put', 'param', 'request', 'cookie'], true)) {
-        security_assert_request_shape('' === $name ? $input : (isset($input[$name]) ? $input[$name] : null));
-    }
     if ('' == $name) {
         // 获取全部变量
         $data    = $input;
@@ -452,8 +449,8 @@ function array_map_recursive($filter, $data)
     $result = array();
     foreach ($data as $key => $val) {
         $result[$key] = is_array($val)
-        ? array_map_recursive($filter, $val)
-        : call_user_func($filter, $val);
+            ? array_map_recursive($filter, $val)
+            : call_user_func($filter, $val);
     }
     return $result;
 }

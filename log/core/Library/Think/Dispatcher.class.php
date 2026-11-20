@@ -44,7 +44,7 @@ class Dispatcher {
                 if(strpos(C('APP_DOMAIN_SUFFIX'),'.')){ // com.cn net.cn 
                     $domain = array_slice(explode('.', $_SERVER['HTTP_HOST']), 0, -3);
                 }else{
-                    $domain = array_slice(explode('.', $_SERVER['HTTP_HOST']), 0, -2);                    
+                    $domain = array_slice(explode('.', $_SERVER['HTTP_HOST']), 0, -2);
                 }
                 if(!empty($domain)) {
                     $subDomain = implode('.', $domain);
@@ -62,7 +62,7 @@ class Dispatcher {
                         $rule      = $rules['*'];
                         $panDomain = $domain2;
                     }
-                }                
+                }
             }
 
             if(!empty($rule)) {
@@ -87,8 +87,8 @@ class Dispatcher {
                         if(false !== $pos) {
                             // 泛域名作为参数
                             $parms[$pos] = $panDomain;
-                        }                         
-                    }                   
+                        }
+                    }
                     $_GET   =  array_merge($_GET,$parms);
                 }
             }
@@ -119,7 +119,7 @@ class Dispatcher {
             define('__INFO__',trim($_SERVER['PATH_INFO'],'/'));
             // URL后缀
             define('__EXT__', strtolower(pathinfo($_SERVER['PATH_INFO'],PATHINFO_EXTENSION)));
-            $_SERVER['PATH_INFO'] = __INFO__;     
+            $_SERVER['PATH_INFO'] = __INFO__;
             if(!defined('BIND_MODULE') && (!C('URL_ROUTER_ON') || !Route::check())){
                 if (__INFO__ && C('MULTI_MODULE')){ // 获取模块名
                     $paths      =   explode($depr,__INFO__,2);
@@ -130,7 +130,7 @@ class Dispatcher {
                         $_SERVER['PATH_INFO']   =   isset($paths[1])?$paths[1]:'';
                     }
                 }
-            }             
+            }
         }
 
         // URL常量
@@ -138,7 +138,7 @@ class Dispatcher {
 
         // 获取模块名称
         define('MODULE_NAME', defined('BIND_MODULE')? BIND_MODULE : self::getModule($varModule));
-        
+
         // 检测模块是否存在
         if( MODULE_NAME && (defined('BIND_MODULE') || !in_array_case(MODULE_NAME,C('MODULE_DENY_LIST')) ) && is_dir(APP_PATH.MODULE_NAME)){
             // 定义当前模块路径
@@ -146,7 +146,7 @@ class Dispatcher {
             // 定义当前模块的模版缓存路径
             C('CACHE_PATH',CACHE_PATH.MODULE_NAME.'/');
             // 定义当前模块的日志目录
-	        C('LOG_PATH',  realpath(LOG_PATH).'/'.MODULE_NAME.'/');
+            C('LOG_PATH',  realpath(LOG_PATH).'/'.MODULE_NAME.'/');
 
             // 模块检测
             Hook::listen('module_check');
@@ -170,7 +170,7 @@ class Dispatcher {
             // 加载模块函数文件
             if(is_file(MODULE_PATH.'Common/function.php'))
                 include MODULE_PATH.'Common/function.php';
-            
+
             $urlCase        =   C('URL_CASE_INSENSITIVE');
             // 加载模块的扩展配置文件
             load_ext_file(MODULE_PATH);
@@ -179,20 +179,20 @@ class Dispatcher {
         }
 
         if(!defined('__APP__')){
-	        $urlMode        =   C('URL_MODEL');
-	        if($urlMode == URL_COMPAT ){// 兼容模式判断
-	            define('PHP_FILE',_PHP_FILE_.'?'.$varPath.'=');
-	        }elseif($urlMode == URL_REWRITE ) {
-	            $url    =   dirname(_PHP_FILE_);
-	            if($url == '/' || $url == '\\')
-	                $url    =   '';
-	            define('PHP_FILE',$url);
-	        }else {
-	            define('PHP_FILE',_PHP_FILE_);
-	        }
-	        // 当前应用地址
-	        define('__APP__',strip_tags(PHP_FILE));
-	    }
+            $urlMode        =   C('URL_MODEL');
+            if($urlMode == URL_COMPAT ){// 兼容模式判断
+                define('PHP_FILE',_PHP_FILE_.'?'.$varPath.'=');
+            }elseif($urlMode == URL_REWRITE ) {
+                $url    =   dirname(_PHP_FILE_);
+                if($url == '/' || $url == '\\')
+                    $url    =   '';
+                define('PHP_FILE',$url);
+            }else {
+                define('PHP_FILE',_PHP_FILE_);
+            }
+            // 当前应用地址
+            define('__APP__',strip_tags(PHP_FILE));
+        }
         // 模块URL地址
         $moduleName    =   defined('MODULE_ALIAS')? MODULE_ALIAS : MODULE_NAME;
         define('__MODULE__',(defined('BIND_MODULE') || !C('MULTI_MODULE'))? __APP__ : __APP__.'/'.($urlCase ? strtolower($moduleName) : $moduleName));
@@ -204,7 +204,7 @@ class Dispatcher {
                 send_http_status(404);
                 exit;
             }
-            
+
             // 去除URL后缀
             $_SERVER['PATH_INFO'] = preg_replace(C('URL_HTML_SUFFIX')? '/\.('.trim(C('URL_HTML_SUFFIX'),'.').')$/i' : '/\.'.__EXT__.'$/i', '', $_SERVER['PATH_INFO']);
 
@@ -254,10 +254,7 @@ class Dispatcher {
      * 获得控制器的命名空间路径 便于插件机制访问
      */
     static private function getSpace($var,$urlCase) {
-        $space = !empty($_GET[$var]) ? $_GET[$var] : '';
-        if ($space !== '') {
-            security_assert_route_name($space, true);
-        }
+        $space  =   !empty($_GET[$var])?strip_tags($_GET[$var]):'';
         unset($_GET[$var]);
         return $space;
     }
@@ -267,7 +264,6 @@ class Dispatcher {
      */
     static private function getController($var,$urlCase) {
         $controller = (!empty($_GET[$var])? $_GET[$var]:C('DEFAULT_CONTROLLER'));
-        security_assert_route_name($controller, true);
         unset($_GET[$var]);
         if($maps = C('URL_CONTROLLER_MAP')) {
             if(isset($maps[strtolower($controller)])) {
@@ -295,7 +291,6 @@ class Dispatcher {
         $action   = !empty($_POST[$var]) ?
             $_POST[$var] :
             (!empty($_GET[$var])?$_GET[$var]:C('DEFAULT_ACTION'));
-        security_assert_route_name($action);
         unset($_POST[$var],$_GET[$var]);
         if($maps = C('URL_ACTION_MAP')) {
             if(isset($maps[strtolower(CONTROLLER_NAME)])) {
@@ -311,7 +306,7 @@ class Dispatcher {
                     }else{
                         return $maps[ACTION_ALIAS];
                     }
-                    
+
                 }elseif(array_search(strtolower($action),$maps)){
                     // 禁止访问原始操作
                     return   '';
@@ -326,7 +321,6 @@ class Dispatcher {
      */
     static private function getModule($var) {
         $module   = (!empty($_GET[$var])?$_GET[$var]:C('DEFAULT_MODULE'));
-        security_assert_route_name($module);
         unset($_GET[$var]);
         if($maps = C('URL_MODULE_MAP')) {
             if(isset($maps[strtolower($module)])) {

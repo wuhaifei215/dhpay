@@ -13,9 +13,6 @@
 // ThinkPHP公共入口文件
 //----------------------------------
 
-require_once dirname(__DIR__, 2) . '/shared/InjectionSecurity.php';
-security_validate_http_request();
-
 // 记录开始运行时间
 $GLOBALS['_beginTime'] = microtime(TRUE);
 // 记录内存初始使用
@@ -32,7 +29,7 @@ const URL_REWRITE       =   2;  //REWRITE模式
 const URL_COMPAT        =   3;  // 兼容模式
 
 // 类文件后缀
-const EXT               =   '.class.php'; 
+const EXT               =   '.class.php';
 
 // 系统常量定义
 defined('THINK_PATH')   or define('THINK_PATH',     __DIR__.'/');

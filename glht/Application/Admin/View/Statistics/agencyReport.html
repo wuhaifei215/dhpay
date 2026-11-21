@@ -209,7 +209,7 @@
                 </div>
                 <label class="layui-form-label">日期</label>
                 <div class="layui-input-inline" style="width:300px;">
-                    <input type="text" class="layui-input" name="date" id="date" placeholder="日期范围" value="<{$date}>">
+                    <input type="text" class="layui-input" name="date" id="date" placeholder="日期范围" value="<{$date|security_html}>">
                 </div>
                 <div class="layui-inline">
                     <button type="submit" class="layui-btn"><i class="layui-icon layui-icon-search" style="font-size:13px;margin-right:4px;"></i>搜索</button>

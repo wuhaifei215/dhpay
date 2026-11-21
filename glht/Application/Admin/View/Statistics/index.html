@@ -29,11 +29,11 @@
               </div>
               <div class="layui-input-inline" style="width:300px;">
                 <input type="text" class="layui-input" name="createtime" id="createtime"
-                       placeholder="创建起始时间" value="<{$createtime}>">
+                       placeholder="创建起始时间" value="<{$createtime|security_html}>">
               </div>
               <div class="layui-input-inline" style="width:300px;">
                 <input type="text" class="layui-input" name="successtime" id="successtime"
-                       placeholder="完成起始时间" value="<{$successtime}>">
+                       placeholder="完成起始时间" value="<{$successtime|security_html}>">
               </div>
             </div>
             <div class="layui-inline">

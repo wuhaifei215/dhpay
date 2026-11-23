@@ -15,31 +15,30 @@ class MCBPayPakDFController extends PaymentController
         parent::__construct();
     }
 
-    // 沿用InrInPayDF入口和本地返回状态，金额使用PKR原单位。
+    // 代付提交，按SodaPayPAKDF的流程组织，金额使用PKR原单位。
     public function PaymentExec($data, $config)
     {
-        $transactionType = $this->resolveTransactionType(isset($data['bankname']) ? $data['bankname'] : '');
-        if ($transactionType === '') {
-            return ['status' => 3, 'msg' => '仅支持JAZZCASH和EASYPAISA钱包'];
+        $bankName = isset($data['bankname']) && is_scalar($data['bankname']) ? strtoupper(trim((string)$data['bankname'])) : '';
+        if (in_array($bankName, ['JAZZCASH', '0001'], true)) {
+            $transactionType = '0001';
+        } elseif (in_array($bankName, ['EASYPAISA', '0002'], true)) {
+            $transactionType = '0002';
+        } else {
+            $return = ['status' => 3, 'msg' => '支付类型错误'];
+            return $return;
         }
-        $extends = $this->readExtends(isset($data['extends']) ? $data['extends'] : '');
-        $bankAccount = $this->normalizePhone(isset($data['banknumber']) ? $data['banknumber'] : '');
-        $phone = $this->normalizePhone(isset($extends['phone']) ? $extends['phone'] : $bankAccount);
-        $email = isset($extends['email']) ? $extends['email'] : (isset($config['appsecret']) ? $config['appsecret'] : '');
-        $email = is_string($email) ? trim($email) : '';
-        if ($bankAccount === '' || $phone === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            return ['status' => 0, 'msg' => '需要有效巴基斯坦钱包手机号及联系邮箱（extends.email或通道APPSECRET）'];
-        }
-        if (empty($data['orderid']) || empty($data['banknumber']) || empty($data['bankfullname'])
-            || !isset($data['money']) || !$this->validAmount($data['money']) || bccomp((string)$data['money'], '0', 2) <= 0) {
-            return ['status' => 0, 'msg' => '缺少有效的订单号、金额、收款账号或姓名'];
-        }
+
+        $bankAccount = isset($data['banknumber']) ? (string)$data['banknumber'] : '';
         $gateway = $this->resolveEndpoint(isset($config['exec_gateway']) ? $config['exec_gateway'] : '', self::CREATE_PATH);
         $notifyUrl = $this->buildNotifyUrl();
         if ($gateway === '' || $notifyUrl === '' || empty($config['mch_id']) || empty($config['signkey'])) {
-            return ['status' => 0, 'msg' => '代付配置不完整'];
+            $return = ['status' => 0, 'msg' => '代付配置不完整'];
+            return $return;
         }
-        $request = [
+
+        $phone = '03' . sprintf('%09d', random_int(0, 999999999));
+        $email = $phone . '@gmail.com';
+        $post_data = [
             'merchantOrderNo' => (string)$data['orderid'],
             'merchantNo' => (string)$config['mch_id'],
             'orderAmount' => sprintf('%.2f', $data['money']),
@@ -51,31 +50,36 @@ class MCBPayPakDFController extends PaymentController
             'notifyUrl' => $notifyUrl,
             'transactionType' => $transactionType,
         ];
-        $request['sign'] = $this->sign($request, $config['signkey']);
+        $post_data['sign'] = $this->sign($post_data, $config['signkey']);
+        log_place_order($this->code, $data['orderid'] . '----提交', json_encode($post_data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         log_place_order($this->code, $data['orderid'] . '----提交地址', $gateway);
-        log_place_order($this->code, $data['orderid'] . '----提交', json_encode($request, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+
         $beginTime = microtime(true);
-        $http = $this->postJson($gateway, $request);
-        log_place_order($this->code, $data['orderid'] . '----返回', json_encode($http, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-        $response = json_decode($http['body'], true);
+        $http = $this->postJson($gateway, $post_data);
+        $returnContent = $http['body'];
+        $result = json_decode($returnContent, true);
         try {
-            logApiAddPayment('订单提交上游' . $this->code, __METHOD__, $data['orderid'], isset($data['out_trade_no']) ? $data['out_trade_no'] : '',
-                $gateway, $request, is_array($response) ? $response : $http, floor((microtime(true) - $beginTime) * 1000), '0', '1', '2');
+            $endTime = microtime(true);
+            $doTime = floor(($endTime - $beginTime) * 1000);
+            logApiAddPayment('订单提交三方' . $this->code, __METHOD__, $data['orderid'], isset($data['out_trade_no']) ? $data['out_trade_no'] : '',
+                $gateway, $post_data, is_array($result) ? $result : $http, $doTime, '0', '1', '2');
         } catch (\Exception $exception) {
             log_place_order($this->code, $data['orderid'] . '----日志异常', $exception->getMessage());
         }
-        // 超时、网关错误、非明确失败JSON均保持处理中，防止重复打款或自动改派。
-        if ($http['error'] !== '' || $http['http'] !== 200 || !is_array($response)) {
-            return ['status' => 1, 'msg' => '下单结果未知，请查单或联系上游确认，禁止改派'];
+        log_place_order($this->code, $data['orderid'] . '----返回', json_encode(is_array($result) ? $result : $http, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+
+        // 按MCBPAY协议判定：超时、504或非明确失败JSON保持处理中，禁止自动改派。
+        if ($http['error'] !== '' || $http['http'] !== 200 || !is_array($result)) {
+            $return = ['status' => 1, 'msg' => '下单结果未知，请查单或联系上游确认，禁止改派'];
+        } elseif (isset($result['code'], $result['success']) && (string)$result['code'] === '200'
+            && $result['success'] === true && !empty($result['result']['orderNo'])) {
+            $return = ['status' => 1, 'msg' => '申请成功'];
+        } elseif (isset($result['code'], $result['success']) && $result['success'] === false && (string)$result['code'] !== '200') {
+            $return = ['status' => 3, 'msg' => isset($result['message']) && is_string($result['message']) ? trim(str_ireplace('MCBPAY', '', $result['message'])) : '明确拒绝下单'];
+        } else {
+            $return = ['status' => 1, 'msg' => '下单结果未知，请查单确认，禁止改派'];
         }
-        if (isset($response['code'], $response['success']) && (string)$response['code'] === '200'
-            && $response['success'] === true && !empty($response['result']['orderNo'])) {
-            return ['status' => 1, 'msg' => '申请成功'];
-        }
-        if (isset($response['code'], $response['success']) && $response['success'] === false && (string)$response['code'] !== '200') {
-            return ['status' => 3, 'msg' => isset($response['message']) && is_string($response['message']) ? trim(str_ireplace('MCBPAY', '', $response['message'])) : '明确拒绝下单'];
-        }
-        return ['status' => 1, 'msg' => '下单结果未知，请查单确认，禁止改派'];
+        return $return;
     }
 
     public function notifyurl()
@@ -199,36 +203,6 @@ AAA;
             case '3': return ['status' => 7, 'msg' => '代付冲正，请核对上游最终状态及账务'];
             default: return ['status' => 7, 'msg' => '未知代付状态，保留原状态'];
         }
-    }
-
-    private function resolveTransactionType($bank)
-    {
-        if (!is_scalar($bank)) return '';
-        $bank = strtoupper(trim((string)$bank));
-        $types = ['JAZZCASH' => '0001', 'EASYPAISA' => '0002', '0001' => '0001', '0002' => '0002'];
-        return isset($types[$bank]) ? $types[$bank] : '';
-    }
-
-    private function readExtends($extends)
-    {
-        if (is_array($extends)) return $extends;
-        if (!is_string($extends) || $extends === '') return [];
-        $decoded = json_decode($extends, true);
-        if (!is_array($decoded)) {
-            $json = base64_decode($extends, true);
-            $decoded = $json === false ? [] : json_decode($json, true);
-        }
-        return is_array($decoded) ? $decoded : [];
-    }
-
-    private function normalizePhone($phone)
-    {
-        if (!is_scalar($phone)) return '';
-        $phone = preg_replace('/[\\s()-]+/', '', trim((string)$phone));
-        if (strpos($phone, '+92') === 0) $phone = '0' . substr($phone, 3);
-        elseif (strpos($phone, '0092') === 0) $phone = '0' . substr($phone, 4);
-        elseif (strpos($phone, '92') === 0) $phone = '0' . substr($phone, 2);
-        return preg_match('/^03\\d{9}$/D', $phone) ? $phone : '';
     }
 
     private function sign(array $data, $key, $nonEmptyOnly = false)

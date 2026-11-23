@@ -414,21 +414,4 @@ class PaymentController extends Controller
         $ip = $this->getClientIp();
         return checkNotifyurlIp($ip, $notifyIp);
     }
-
-    protected function verifyIpWhitelist($config, $orderid) {
-        $ip = $this->getClientIp();
-        $notifyip = $config['notifyip'];
-        $check_re = checkNotifyurlIp($ip, $notifyip);
-        if ($check_re !== true) {
-            log_place_order($this->code . '_notifyurl', $orderid . "----IP异常", $ip . '===' . $notifyip);    //日志
-            $json_result = "IP异常:" . $ip . '===' . $notifyip;
-            try{
-                logApiAddNotify($orderid, 0, [], $json_result);
-            }catch (\Exception $e) {
-                // var_dump($e);
-            }
-            return false;
-        }
-        return true;
-    }
 }

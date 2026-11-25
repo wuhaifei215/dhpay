@@ -4,6 +4,9 @@
  */
 namespace Payment\Controller;
 
+require_once dirname(__DIR__, 4) . '/shared/ChannelConfigCache.php';
+use Dhpay2\Cache\ChannelConfigCache;
+
 use Think\Controller;
 
 class CreateDFController extends Controller
@@ -308,7 +311,7 @@ class CreateDFController extends Controller
 
             if ($strategyChannel && isset($strategyChannel['id'])) {
                 // 使用策略分配的通道
-                $info = M('PayForAnother')->where(['id' => $strategyChannel['id'], 'status' => 1])->find();
+                $info = ChannelConfigCache::get(redis_connect(), 'PayForAnother', ['id' => $strategyChannel['id']]);
                 if ($info) {
                     // 验证通道文件是否存在
                     if (!is_file(APP_PATH . 'Payment/Controller/' . $info['code'] . 'Controller.class.php')) {
@@ -327,13 +330,7 @@ class CreateDFController extends Controller
 
         // 以下是原有逻辑：如果策略路由失败或未配置策略，使用原有通道分配方式
         $redis = redis_connect();
-        $userPayForAnother_redis = $redis->get('UserPayForAnother_'. $this->bankcode . '_' . $this->userid);
-        $userPayForAnother = json_decode($userPayForAnother_redis,true);
-        if(!$userPayForAnother_redis || empty($userPayForAnother)){
-            $userPayForAnother = M('UserPayForAnother')->where(['pid' => $this->bankcode, 'userid' => $this->userid, 'status' => 1])->find();
-            $redis->set('UserPayForAnother_'. $this->bankcode . '_' . $this->userid, json_encode($userPayForAnother, JSON_UNESCAPED_UNICODE));
-            $redis->expire('UserPayForAnother_'. $this->bankcode . '_' . $this->userid, 60);
-        }
+        $userPayForAnother = ChannelConfigCache::get($redis, 'UserPayForAnother', ['pid' => $this->bankcode, 'userid' => $this->userid]);
         $this->userPayForAnother = $userPayForAnother;
         //用户未分配
         if (!$this->userPayForAnother) {
@@ -342,12 +339,9 @@ class CreateDFController extends Controller
         $this->userPayForAnother['channelId'] = $userPayForAnother['channel'];
         //进入支付
         if ($this->userPayForAnother['channel']) {
-            $info_redis = $redis->get('PayForAnother_'. $this->userPayForAnother['channel']);
-            $info = json_decode($info_redis,true);
-            if(!$info_redis || empty($info)){
-                $info = M('PayForAnother')->where(['id' => $this->userPayForAnother['channel'], 'status' => 1])->find();
-                $redis->set('PayForAnother_'. $this->userPayForAnother['channel'], json_encode($info, JSON_UNESCAPED_UNICODE));
-                $redis->expire('PayForAnother_'. $this->userPayForAnother['channel'] , 60);
+            $info = ChannelConfigCache::get($redis, 'PayForAnother', ['id' => $this->userPayForAnother['channel']]);
+            if (!$info) {
+                $this->showmessage('This payment channel has been closed');
             }
             //是否存在通道文件
             if (!is_file(APP_PATH . 'Payment/Controller/' . $info['code'] . 'Controller.class.php')) {

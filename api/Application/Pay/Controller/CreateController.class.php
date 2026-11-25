@@ -1,6 +1,9 @@
 <?php
 namespace Pay\Controller;
 
+require_once dirname(__DIR__, 4) . '/shared/ChannelConfigCache.php';
+use Dhpay2\Cache\ChannelConfigCache;
+
 class CreateController extends PayController
 {
     protected $channel; //
@@ -132,14 +135,9 @@ class CreateController extends PayController
         //进入支付
         if ($this->channel['api']) {
             $redis = $this->redis_connect();
-            $info_redis = $redis->get('channel_'. $this->channel['api']);
-            $info = json_decode($info_redis,true);
-            if(!$info_redis || empty($info)){
-                $info = M('Channel')->where(['id' => $this->channel['api'], 'currency'=>$this->currency, 'status' => 1])->find();
-                if(!empty($info)){
-                    $redis->set('channel_'. $this->channel['api'], json_encode($info, JSON_UNESCAPED_UNICODE));
-                    $redis->expire('channel_'. $this->channel['api'] , 60);
-                }
+            $info = ChannelConfigCache::get($redis, 'Channel', ['id' => $this->channel['api']]);
+            if (!$info || !isset($info['currency']) || $info['currency'] !== $this->currency) {
+                $this->showmessage('该通道已关闭!');
             }
             
             //是否存在通道文件
@@ -246,13 +244,10 @@ class CreateController extends PayController
     protected function productIsOpen()
     {
         $redis = $this->redis_connect();
-        $product_redis = $redis->get('Product_'. $this->bankcode);
-        $product = json_decode($product_redis,true);
-        if(!$product_redis || empty($product)){
-            $product = M('Product')->where(['id' => $this->bankcode, 'currency'=>$this->currency, 'status' => 1])->field('id,paytype')->find();
-            log_place_order('productIsOpen', "Product_sql", M('Product')->getLastSql());    //日志
-            $redis->set('Product_'. $this->bankcode, json_encode($product, JSON_UNESCAPED_UNICODE));
-            $redis->expire('Product_'. $this->bankcode, 60);
+        $product = ChannelConfigCache::get($redis, 'Product', ['id' => $this->bankcode]);
+        // 产品缓存按编号共享，每次仍校验请求币种。
+        if ($product && (!isset($product['currency']) || $product['currency'] !== $this->currency)) {
+            $product = [];
         }
         
         //通道关闭
@@ -269,14 +264,7 @@ class CreateController extends PayController
     protected function productUserIsSet()
     {
         $redis = $this->redis_connect();
-        $productUser_redis = $redis->get('ProductUser_'. $this->bankcode . '_' . $this->memberid);
-        $productUser = json_decode($productUser_redis,true);
-        if(!$productUser_redis || empty($productUser)){
-            $productUser = M('ProductUser')->where(['pid' => $this->bankcode, 'userid' => $this->memberid, 'status' => 1])->find();
-            // $productUser['paytype'] = $this->product['paytype'];
-            $redis->set('ProductUser_'. $this->bankcode . '_' . $this->memberid, json_encode($productUser, JSON_UNESCAPED_UNICODE));
-            $redis->expire('ProductUser_'. $this->bankcode . '_' . $this->memberid, 60);
-        }
+        $productUser = ChannelConfigCache::get($redis, 'ProductUser', ['pid' => $this->bankcode, 'userid' => $this->memberid]);
         $this->channel = $productUser;
         //用户未分配
         if (!$this->channel || empty($this->channel)) {

@@ -73,6 +73,11 @@ class Gcash196PayController extends PayController
                 'datetime' => date('Y-m-d')
             ];
             // }
+        }else{
+            $return_arr = [
+                'status' => 'error',
+                'msg' => $ans['msg'],
+            ];
         }
         echo json_encode($return_arr);
 

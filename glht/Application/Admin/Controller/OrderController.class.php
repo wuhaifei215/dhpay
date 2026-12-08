@@ -162,7 +162,14 @@ class OrderController extends BaseController
             $rows = $size;
         }
         $OrderModel = D('Order');
+        require_once dirname(__DIR__, 4) . '/shared/DateRangeGuard.php';
+        $rangeError = \Dhpay2\Query\DateRangeGuard::validate($where, 7);
+        if ($rangeError !== null) {
+            $this->error($rangeError);
+            return;
+        }
         $onlineQueryOptions = array(
+            'max_days' => 7,
             'max_execution_time' => 30000,
         );
         $adminUid = session("admin_auth.uid");
@@ -1685,7 +1692,14 @@ class OrderController extends BaseController
         // $page = new Page($count, $rows);
 
         $OrderModel = D('Order');
+        require_once dirname(__DIR__, 4) . '/shared/DateRangeGuard.php';
+        $rangeError = \Dhpay2\Query\DateRangeGuard::validate($where, 7);
+        if ($rangeError !== null) {
+            $this->error($rangeError);
+            return;
+        }
         $onlineQueryOptions = array(
+            'max_days' => 7,
             'max_execution_time' => 30000,
         );
 

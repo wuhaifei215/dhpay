@@ -106,7 +106,14 @@ class WithdrawalController extends UserController
         }
         $field = 'id,orderid,out_trade_no,userid,tkmoney,sxfmoney,money,bankfullname,banknumber,bankname,sqdatetime,cldatetime,status,memo,bankcode';
         $Wttklist = D('Wttklist');
+        require_once dirname(__DIR__, 4) . '/shared/DateRangeGuard.php';
+        $rangeError = \Dhpay2\Query\DateRangeGuard::validate($where, 7);
+        if ($rangeError !== null) {
+            $this->error($rangeError);
+            return;
+        }
         $onlineQueryOptions = array(
+            'max_days' => 7,
             'max_execution_time' => 30000,
         );
 

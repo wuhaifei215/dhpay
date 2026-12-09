@@ -15,41 +15,44 @@ class LinkPayPakDFController extends PaymentController
     public function PaymentExec($data, $config)
     {
         if ($this->isDirectAction(__FUNCTION__)) {
-            return $this->managedStatus(0, '请通过代付入口提交');
+            return $this->submissionResult(7, '请通过代付入口提交');
         }
+        $orderId = (string)($data['orderid'] ?? '');
+        if ($orderId === '') {
+            return $this->submissionResult(7, '代付订单号不能为空');
+        }
+        $local = $this->findOrder($orderId);
+        $order = $local['order'];
+        if (!$order || ($order['currency'] ?? '') !== 'PKR' || self::formatAmount($order['money'] ?? '') === '') {
+            log_place_order($this->code, $orderId . '----未提交', '本地缺少有效的 PKR 代付订单');
+            return false;
+        }
+        if ((string)$order['status'] !== '0' || !empty($order['three_orderid'])) {
+            return $this->submissionResult(7, '订单已提交或已处理，请查询原订单');
+        }
+
         $wallets = ['EASYPAISA' => 'ep', 'JAZZCASH' => 'jz'];
         $bankName = strtoupper(trim((string)($data['bankname'] ?? '')));
         if (!isset($wallets[$bankName])) {
-            return $this->managedStatus(0, '仅支持 Easypaisa 和 JazzCash 钱包');
+            return $this->submissionResult(7, '仅支持 Easypaisa 和 JazzCash 钱包');
         }
 
         $phone = self::normalizePhone($data['banknumber'] ?? '');
         $accountName = trim((string)($data['bankfullname'] ?? ''));
         $amount = self::formatAmount($data['money'] ?? '');
         if ($phone === '' || $accountName === '' || $amount === '') {
-            return $this->managedStatus(0, '收款钱包号、姓名或金额无效');
+            return $this->submissionResult(7, '收款钱包号、姓名或金额无效');
         }
-
-        $orderId = (string)($data['orderid'] ?? '');
-        if ($orderId === '') {
-            return $this->managedStatus(0, '代付订单号不能为空');
+        if (!self::sameAmount($order['money'], $amount)) {
+            return $this->submissionResult(7, '提交金额与本地代付订单不匹配');
         }
         $merchantId = self::merchantId($config['mch_id'] ?? '');
         $secret = (string)($config['signkey'] ?? '');
         $gateway = self::endpoint($config['exec_gateway'] ?? '', self::CREATE_PATH);
         $notifyUrl = $this->buildNotifyUrl();
         if ($gateway === '' || $notifyUrl === '' || $merchantId === null || trim($secret) === '' || empty($config['id'])) {
-            return $this->managedStatus(0, 'Linkpay 代付配置不完整');
+            return $this->submissionResult(7, 'Linkpay 代付配置不完整');
         }
-        $local = $this->findOrder($orderId);
-        $order = $local['order'];
-        if (!$order || !self::sameAmount($order['money'] ?? '', $amount) || ($order['currency'] ?? '') !== 'PKR') {
-            return $this->managedStatus(0, '本地代付订单资料不完整或金额不匹配');
-        }
-        if ((string)$order['status'] !== '0' || !empty($order['three_orderid'])) {
-            return $this->managedStatus(0, '订单已提交或已处理，请查询原订单');
-        }
-
         $request = [
             'type' => self::BUSINESS_TYPE,
             'merchantId' => $merchantId,
@@ -73,7 +76,7 @@ class LinkPayPakDFController extends PaymentController
         }
         $where = ['id' => $order['id'], 'orderid' => $orderId, 'status' => 0];
         if (!D('Wttklist')->table($local['table'])->where($where)->save($route)) {
-            return $this->managedStatus(0, '订单已被其他任务处理，请查询原订单');
+            return $this->submissionResult(7, '订单已被其他任务处理，请查询原订单');
         }
 
         $logRequest = $request;
@@ -96,7 +99,7 @@ class LinkPayPakDFController extends PaymentController
             && isset($result['orderNo'], $result['orderAmount']) && is_string($result['orderNo'])
             && $result['orderNo'] !== '' && self::sameAmount($result['orderAmount'], $amount)) {
             $this->savePlatformOrder($orderId, $result['orderNo'], $config['id']);
-            return $this->managedStatus(1, '申请成功，等待出款结果');
+            return $this->submissionResult(1, '申请成功，等待出款结果');
         }
 
         // 文档给出了余额不足的明确拒单报文，其他异常保留为待确认。
@@ -105,11 +108,12 @@ class LinkPayPakDFController extends PaymentController
             && array_key_exists('data', $response) && $response['data'] === null) {
             $error = $this->settleOrder($orderId, $config['id'], $amount, false, '上游余额不足');
             if ($error === '') {
-                return $this->managedStatus(3, '上游余额不足');
+                // 退款已由本控制器完成，返回中性状态以免旧调度器再次退款。
+                return $this->submissionResult(7, '上游余额不足');
             }
             log_place_order($this->code, $orderId . '----账务结果', $error);
         }
-        return $this->managedStatus(1, '下单结果待确认，请查原订单，禁止改派');
+        return $this->submissionResult(7, '下单结果待确认，请查原订单，禁止改派');
     }
 
     public function notifyurl()
@@ -161,7 +165,7 @@ class LinkPayPakDFController extends PaymentController
     {
         // 查单与回调共用同一账务入口，调用方只读取查询结果。
         if ($this->isDirectAction(__FUNCTION__)) {
-            return $this->managedStatus(7, '请通过代付查单入口查询');
+            return $this->queryResult(7, '请通过代付查单入口查询');
         }
         $merchantId = self::merchantId($config['mch_id'] ?? '');
         $secret = (string)($config['signkey'] ?? '');
@@ -169,7 +173,7 @@ class LinkPayPakDFController extends PaymentController
         $base = !empty($config['query_gateway']) ? $config['query_gateway'] : ($config['exec_gateway'] ?? '');
         $gateway = self::endpoint($base, self::QUERY_PATH);
         if ($gateway === '' || $merchantId === null || trim($secret) === '' || $orderId === '' || empty($config['id'])) {
-            return $this->managedStatus(7, 'Linkpay 代付查单配置不完整');
+            return $this->queryResult(7, 'Linkpay 代付查单配置不完整');
         }
 
         $request = ['type' => self::BUSINESS_TYPE, 'merchantId' => $merchantId, 'merchantOrderNo' => $orderId];
@@ -183,24 +187,24 @@ class LinkPayPakDFController extends PaymentController
             || self::merchantId($result['merchantId']) !== $merchantId
             || $result['merchantOrderNo'] !== $orderId
             || !self::sameAmount($result['orderAmount'], $data['money'])) {
-            return $this->managedStatus(7, '查单失败或订单信息不匹配');
+            return $this->queryResult(7, '查单失败或订单信息不匹配');
         }
 
         $status = (string)($result['status'] ?? '');
         if ($status === '0') {
-            return $this->managedStatus(1, '代付处理中');
+            return $this->queryResult(1, '代付处理中');
         }
         if (!in_array($status, ['1', '3', '4'], true)) {
-            return $this->managedStatus(7, '上游代付状态待确认');
+            return $this->queryResult(7, '上游代付状态待确认');
         }
         $success = $status !== '3';
         $memo = $success ? '代付成功' : '代付驳回';
         $error = $this->settleOrder($orderId, $config['id'], $result['orderAmount'], $success, $memo);
         if ($error !== '') {
             log_place_order($this->code . '_PaymentQuery', $orderId . '----账务结果', $error);
-            return $this->managedStatus(7, $error);
+            return $this->queryResult(7, $error);
         }
-        return $this->managedStatus($success ? 2 : 3, $memo);
+        return $this->queryResult($success ? 2 : 3, $memo);
     }
 
     public function queryBalance2($config)
@@ -364,9 +368,20 @@ class LinkPayPakDFController extends PaymentController
         return PHP_SAPI !== 'cli' && defined('ACTION_NAME') && strcasecmp(ACTION_NAME, $action) === 0;
     }
 
-    private function managedStatus($status, $message)
+    private function submissionResult($status, $message)
     {
-        return ['status' => $status, 'msg' => $message, 'statusManaged' => true];
+        return ['status' => $status, 'msg' => $message];
+    }
+
+    private function queryResult($status, $message)
+    {
+        // 旧查单入口只把数组交给通用结算，单笔查询仍可读取结果文案。
+        return new class(['status' => $status, 'msg' => $message]) extends \ArrayObject {
+            public function __toString(): string
+            {
+                return $this['msg'];
+            }
+        };
     }
 
     protected function readRequestData()

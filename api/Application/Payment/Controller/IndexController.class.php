@@ -101,9 +101,7 @@ class IndexController extends PaymentController{
                                 'cost' => $cost,
                                 'rate_type' => $pfa_list['rate_type'],
                             ];
-                            if (empty($result['statusManaged'])) {
-                                $this->handle($v['id'], $result['status'], $data, $tableName);
-                            }
+                            $this->handle($v['id'], $result['status'], $data, $tableName);
                         } else {
                             Log::record("ID：".$v['id']."返回值异常：".$result, Log::INFO);
                         }
@@ -121,11 +119,6 @@ class IndexController extends PaymentController{
             }
             fclose($fp);
             if($opt == 'Query') {
-                showSuccess($result['msg']);
-            } elseif (count($wttk_lists) === 1 && !empty($result['statusManaged'])) {
-                if ($result['status'] === 0 || $result['status'] === 3) {
-                    showError($result['msg']);
-                }
                 showSuccess($result['msg']);
             } else {
                 showSuccess('请求成功！');
@@ -165,9 +158,7 @@ class IndexController extends PaymentController{
                         'code'      => $pfa_list['code'],
                         'df_name'   => $pfa_list['title'],
                     ];
-                    if (empty($result['statusManaged'])) {
-                        $this->handle($v['id'], $result['status'], $data, $tableName);
-                    }
+                    $this->handle($v['id'], $result['status'], $data, $tableName);
                 }
             }
             sleep(3);
@@ -223,9 +214,7 @@ class IndexController extends PaymentController{
                             'code'      => $pfa_list['code'],
                             'df_name'   => $pfa_list['title'],
                         ];
-                        if (empty($result['statusManaged'])) {
-                            $this->handle($v['id'], $result['status'], $data, $tableName);
-                        }
+                        $this->handle($v['id'], $result['status'], $data, $tableName);
                     }
                 }
             } else {

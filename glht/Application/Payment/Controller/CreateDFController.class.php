@@ -664,9 +664,7 @@ class CreateDFController extends Controller
                                 $data = [
                                     'memo' => $result['msg'],
                                 ];
-                                if (empty($result['statusManaged'])) {
-                                    $this->changeStatus($id, $result['status'], $data, $table);
-                                }
+                                $this->changeStatus($id, $result['status'], $data, $table);
                                 $Wttklist->table($table)->where(['id' => $id])->save(['is_auto' => 1, 'last_submit_time' => time(), 'auto_submit_try' => ['exp', 'auto_submit_try+1'], 'df_lock' => 0]);
                             }
                         }

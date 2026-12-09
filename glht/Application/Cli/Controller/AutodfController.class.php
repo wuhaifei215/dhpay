@@ -143,9 +143,7 @@ class AutodfController extends Controller
                             'cost' => $cost,
                             'rate_type' => $channel['rate_type'],
                         ];
-                        if (empty($result['statusManaged'])) {
-                            $this->handle($v['id'], $result['status'], $data);
-                        }
+                        $this->handle($v['id'], $result['status'], $data);
                         $this->logAutoDf($v['id'], 1, $result['status'], $result['msg']);
                         $success++;
                         M('Wttklist')->where(['id' => $v['id']])->save(['is_auto' => 1, 'last_submit_time' => time(), 'auto_submit_try' => ['exp', 'auto_submit_try+1'], 'df_lock' => 0]);
@@ -289,9 +287,7 @@ class AutodfController extends Controller
                             'cost' => $cost,
                             'rate_type' => $channel['rate_type'],
                         ];
-                        if (empty($result['statusManaged'])) {
-                            $this->handle($v['id'], $result['status'], $data);
-                        }
+                        $this->handle($v['id'], $result['status'], $data);
                         $this->logAutoDf($v['id'], 1, $result['status'], $result['msg']);
                         $success++;
                         M('Wttklist')->where(['id' => $v['id']])->save(['is_auto' => 1, 'last_submit_time' => time(), 'auto_submit_try' => ['exp', 'auto_submit_try+1'], 'df_lock' => 0]);
@@ -349,9 +345,7 @@ class AutodfController extends Controller
                             'code'      => $pfa_list['code'],
                             'df_name'   => $pfa_list['title'],
                         ];
-                        if (empty($result['statusManaged'])) {
-                            $this->handle($v['id'], $result['status'], $data);
-                        }
+                        $this->handle($v['id'], $result['status'], $data);
                         $this->logAutoDf($v['id'], 2, $result['status'], $result['msg']);
                     }
                 }

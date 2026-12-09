@@ -2036,6 +2036,9 @@ class WithdrawalController extends BaseController
                 $this->error('请选择代付通道');
             }
             $channel = M('pay_for_another')->where(['id' => $channelId])->find();
+            if (($channel['code'] ?? '') === 'LinkPayPakDF') {
+                $this->error('请从已创建的 PKR 代付订单提交 Linkpay 出款');
+            }
 
             $data = I('post.item');
             if (empty($data)) {

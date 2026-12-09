@@ -66,7 +66,7 @@ class LinkPayPakDFController extends PaymentController
         $post_data['sign'] = $this->sign($post_data, $secret);
 
         // 提交前绑定通道并转为处理中，接收早到回调，也避免其他任务重新出款。
-        $route = ['status' => 1, 'memo' => '正在向 Linkpay 提交，等待确认'];
+        $route = ['status' => '1', 'memo' => '正在向 Linkpay 提交，等待确认'];
         if ((string)$order['df_id'] !== (string)$config['id'] || $order['code'] !== $this->code) {
             $rate = $config['cost_rate'] ?? '0';
             $rateType = (int)($config['rate_type'] ?? 0);
@@ -74,8 +74,14 @@ class LinkPayPakDFController extends PaymentController
                 'channel_mch_id' => $config['mch_id'], 'cost_rate' => $rate, 'rate_type' => $rateType,
                 'cost' => $rateType ? bcmul($order['tkmoney'], $rate, 4) : $rate];
         }
-        $where = ['id' => $order['id'], 'orderid' => $orderId, 'status' => 0];
-        if (!D('Wttklist')->table($local['table'])->where($where)->save($route)) {
+        // 订单状态是 ENUM，整数 0 匹配枚举索引，字符串 '0' 才匹配待处理状态。
+        $where = ['id' => $order['id'], 'orderid' => $orderId, 'status' => '0'];
+        $saved = D('Wttklist')->table($local['table'])->where($where)->save($route);
+        if ($saved === false) {
+            log_place_order($this->code, $orderId . '----未提交', '本地代付状态更新失败');
+            return ['status' => 0, 'msg' => '本地代付状态更新失败，未向上游提交'];
+        }
+        if ($saved === 0) {
             return ['status' => 7, 'msg' => '订单已被其他任务处理，请查询原订单'];
         }
 

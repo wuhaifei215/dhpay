@@ -86,8 +86,8 @@ class LinkPayPakEPDFController extends PaymentController
             && $this->sameAmount($result['data']['orderAmount'], $amount)) {
             $return = ['status' => 1, 'msg' => '申请成功'];
         } elseif (in_array($http['http'], [200, 500], true) && (string)($result['code'] ?? '') === '500'
-            && ($result['message'] ?? '') === '余额不足' && array_key_exists('data', $result) && $result['data'] === null) {
-            $return = ['status' => 3, 'msg' => '上游余额不足'];
+            && ($result['message'] ?? '') === 'Insufficient balance' && array_key_exists('data', $result) && $result['data'] === null) {
+            $return = ['status' => 3, 'msg' => '【' . $result['code'] . '】 ' . $result['message']];
         } else {
             $return = ['status' => 1, 'msg' => '下单结果未知，请查单确认，禁止改派'];
         }

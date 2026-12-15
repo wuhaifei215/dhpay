@@ -401,6 +401,14 @@ class CreateDFController extends Controller
             M()->startTrans();
             
             $info = M('Member')->where(['id' => $this->userid])->lock(true)->find();
+            if (!$info || (int) $info['status'] !== 1) {
+                M()->rollback();
+                $this->showmessage('无效商户，请联系运营！');
+            }
+            if (!$info['df_api']) {
+                M()->rollback();
+                $this->showmessage('商户未开启此功能！');
+            }
             $balance = $info['balance'];
             if ($balance < $money2) {
                 $this->showmessage('金额错误，可用余额不足!');

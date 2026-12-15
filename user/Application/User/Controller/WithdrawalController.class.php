@@ -496,6 +496,10 @@ class WithdrawalController extends UserController
             //查询用户数据
             $Member = M('Member');
             $info   = $Member->where(['id' => $userid])->lock(true)->find();
+            if (!$info || (int) $info['status'] !== 1) {
+                M()->rollback();
+                $this->error('商户账号已停用！');
+            }
             //支付密码
             $res = check_auth_error($userid, 6);
             if(!$res['status']) {
@@ -970,6 +974,10 @@ class WithdrawalController extends UserController
             //查询用户数据
             $Member = M('Member');
             $info   = $Member->where(['id' => $userid])->lock(true)->find();
+            if (!$info || (int) $info['status'] !== 1) {
+                M()->rollback();
+                $this->error('商户账号已停用！');
+            }
             //支付密码
             $res = check_auth_error($userid, 6);
             if(!$res['status']) {
@@ -1768,6 +1776,10 @@ class WithdrawalController extends UserController
             //查询用户数据
             $Member = M('Member');
             $info   = $Member->where(['id' => $userid])->lock(true)->find();
+            if (!$info || (int) $info['status'] !== 1) {
+                M()->rollback();
+                $this->error('商户账号已停用！');
+            }
             //支付密码
             $res = check_auth_error($userid, 6);
             if(!$res['status']) {
@@ -2080,6 +2092,10 @@ class WithdrawalController extends UserController
             //查询用户数据
             $Member = M('Member');
             $info   = $Member->where(['id' => $userid])->lock(true)->find();
+            if (!$info || (int) $info['status'] !== 1) {
+                M()->rollback();
+                $this->ajaxReturn(['status' => 0, 'msg' => '商户账号已停用！']);
+            }
             if (!$password) {
                 UserLogService::write(3, '审核通过商户代付失败', 'ID：'.$id.'，原因：缺少支付密码');
                 $this->ajaxReturn(['status' => 0, 'msg' => '请输入支付密码!']);
@@ -2459,6 +2475,10 @@ class WithdrawalController extends UserController
             $userid = $this->fans['uid'];
             $Member = M('Member');
             $info   = $Member->where(['id' => $userid])->lock(true)->find();
+            if (!$info || (int) $info['status'] !== 1) {
+                M()->rollback();
+                $this->ajaxReturn(['status' => 0, 'msg' => '商户账号已停用！']);
+            }
             if (!$info['df_api']) {
                 UserLogService::write(3, '批量通过商户代付失败', 'ID：'.$id.'，原因：商户未开启此功能');
                 $this->ajaxReturn(['status' => 0, 'msg' => '商户未开启此功能!']);

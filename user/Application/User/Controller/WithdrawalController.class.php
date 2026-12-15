@@ -2566,9 +2566,20 @@ class WithdrawalController extends UserController
             //单笔最大提款金额
             $tkzdmoney = $tkConfig['tkzdmoney'];
             $success   = $fail   = 0;
-            foreach ($id_array as $v) {
+            $merchantLocked = true;
+            foreach ($id_array as $index => $v) {
                 if (!$v) {
                     continue;
+                }
+                if (!$merchantLocked) {
+                    M()->startTrans();
+                    $info = $Member->where(['id' => $userid])->lock(true)->find();
+                    if (!$info || (int) $info['status'] !== 1 || !$info['df_api']) {
+                        M()->rollback();
+                        $fail += count(array_filter(array_slice($id_array, $index)));
+                        break;
+                    }
+                    $merchantLocked = true;
                 }
                 $where['id']     = $v;
                 $where['userid'] = $this->fans['uid'];
@@ -2614,7 +2625,7 @@ class WithdrawalController extends UserController
                         $fail++;
                         continue;
                     }
-                    $balance = $Member->where(['id' => $userid])->getField('balance');
+                    $balance = $info['balance'];
 
                     if ($balance <= $withdraw['money']) {
                         $fail++;
@@ -2686,6 +2697,7 @@ class WithdrawalController extends UserController
                         $balance = bcsub($balance, $sxfmoney, 4);
                         if($balance-$sxfmoney<0) {
                             M()->rollback();
+                            $merchantLocked = false;
                             $fail++;
 							continue;
                         }
@@ -2714,12 +2726,17 @@ class WithdrawalController extends UserController
                     }
                     if ($res1 && $res2 && $res3 && $res4 && $res5) {
                         M()->commit();
+                        $merchantLocked = false;
                         $success++;
                     } else {
                         M()->rollback();
+                        $merchantLocked = false;
                         $fail++;
                     }
                 }
+            }
+            if ($merchantLocked) {
+                M()->rollback();
             }
             if ($success > 0 && $fail == 0) {
                 UserLogService::write(3, '批量通过商户代付成功', 'ID：'.$id);

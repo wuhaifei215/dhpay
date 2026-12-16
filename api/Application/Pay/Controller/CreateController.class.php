@@ -217,10 +217,10 @@ class CreateController extends PayController
         }
         $df_ip = M('Member')->where(['id' => $memberid])->getField('df_ip');
         if ($df_ip == '') {
-            $this->showmessage('The submitted IP address has not been reported!');
+            $this->showmessage('The submitted IP address has not been reported! Request IP: ' . $ip);
         } elseif ($df_ip != '') {
             if (!checkDfIp($ip, $df_ip)) {
-                $this->showmessage('The submitted IP address has not been reported!');
+                $this->showmessage('The submitted IP address has not been reported! Request IP: ' . $ip);
             }
         }
     }

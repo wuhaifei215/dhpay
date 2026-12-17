@@ -256,6 +256,9 @@ class PayController extends Controller
 
         //费率
         $_userrate = M('Userrate')->field('rate_type,feilv,sxffixed')->where(["userid" => $this->channel['userid'], "payapiid" => intval($this->channel['pid'])])->find();
+        if (!$_userrate) {
+            $this->showmessage('Merchant fee rate is not configured');
+        }
         //计算手续费
         if($_userrate['rate_type'] ==1){//按单笔计算
             $pay_sxfamount = $_userrate['sxffixed'];

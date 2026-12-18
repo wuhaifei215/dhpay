@@ -35,7 +35,7 @@ $apidomain = $http_type . $api_domain;
 if (in_array($_POST['bankcode'], [7710, 7711, 7712])) {
     $pay_currency = 'BRL';
     $tjurl = $apidomain . "/Payment_CreateDF_payoutBRL.html";   //巴西
-} elseif ($_POST['bankcode'] == 7713) {
+} elseif (in_array($_POST['bankcode'], [7713, 7719, 7720, 7721, 7722])) {
     if($_POST['extends']) {
         $_POST['extends'] = base64_encode($_POST['extends']);
     }

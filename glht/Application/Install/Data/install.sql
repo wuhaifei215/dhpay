@@ -1436,7 +1436,7 @@ CREATE TABLE `pay_product` (
   `defaultrate` decimal(10,4) NOT NULL DEFAULT '0.0000' COMMENT 'T1运营费率',
   `fengding` decimal(10,4) NOT NULL DEFAULT '0.0000' COMMENT 'T1封顶手续费',
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM AUTO_INCREMENT=911 DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB AUTO_INCREMENT=911 DEFAULT CHARSET=utf8;
 
 -- ----------------------------
 -- Records of pay_product
@@ -1802,8 +1802,10 @@ CREATE TABLE `pay_userrate` (
   `fengding` decimal(10,4) unsigned NOT NULL DEFAULT '0.0000' COMMENT '封顶费率',
   `t0feilv` decimal(10,4) unsigned NOT NULL DEFAULT '0.0000' COMMENT 'T0运营费率',
   `t0fengding` decimal(10,4) unsigned NOT NULL DEFAULT '0.0000' COMMENT 'T0封顶费率',
+  `rate_type` tinyint(1) unsigned NOT NULL DEFAULT '0',
+  `sxffixed` decimal(10,4) NOT NULL DEFAULT '0.0000',
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM AUTO_INCREMENT=44 DEFAULT CHARSET=utf8 COMMENT='商户通道费率';
+) ENGINE=InnoDB AUTO_INCREMENT=44 DEFAULT CHARSET=utf8 COMMENT='商户通道费率';
 
 -- ----------------------------
 -- Records of pay_userrate

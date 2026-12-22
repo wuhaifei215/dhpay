@@ -209,10 +209,20 @@ class AtmPayBrlDFController extends PaymentController
         $balance = htmlspecialchars($result['balance'], ENT_QUOTES, 'UTF-8');
         $frozen = htmlspecialchars($result['freezeBalance'], ENT_QUOTES, 'UTF-8');
         $unsettled = htmlspecialchars($result['unsettledBalance'], ENT_QUOTES, 'UTF-8');
-        $html = '<table class="layui-table"><tr><th>说明</th><th>金额（BRL）</th></tr>'
-            . '<tr><td>可用余额</td><td>' . $balance . '</td></tr>'
-            . '<tr><td>冻结金额</td><td>' . $frozen . '</td></tr>'
-            . '<tr><td>待结算金额</td><td>' . $unsettled . '</td></tr></table>';
+        $html = <<<HTML
+<style type="text/css">
+table.hovertable {width: 200px;font-family: verdana,arial,sans-serif;font-size:11px;color:#333333;border-width: 1px;border-color: #999999;border-collapse: collapse;}
+table.hovertable th {background-color:#c3dde0;border-width: 1px;padding: 8px;border-style: solid;border-color: #a9c6c9;}
+table.hovertable tr {background-color:#f5f5f5;}
+table.hovertable td {border-width: 1px;padding: 8px;border-style: solid;border-color: #a9c6c9;}
+</style>
+<table class="hovertable">
+<tr><th>说明</th><th>值</th></tr>
+<tr onmouseout="this.style.backgroundColor='#f5f5f5';" onmouseover="this.style.backgroundColor='#009688';"><td>可用余额</td><td><b>$balance BRL</b></td></tr>
+<tr onmouseout="this.style.backgroundColor='#f5f5f5';" onmouseover="this.style.backgroundColor='#009688';"><td>冻结金额</td><td><b>$frozen BRL</b></td></tr>
+<tr onmouseout="this.style.backgroundColor='#f5f5f5';" onmouseover="this.style.backgroundColor='#009688';"><td>待结算金额</td><td><b>$unsettled BRL</b></td></tr>
+</table>
+HTML;
         $this->ajaxReturn(['status' => 1, 'msg' => '成功', 'data' => $html]);
     }
 

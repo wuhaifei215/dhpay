@@ -4,7 +4,6 @@ namespace Pay\Controller;
 
 class AtmPayIdrController extends PayController
 {
-    private const BALANCE_PATH = '/exposed/v1/query/balance';
     private const TITLE = 'IDR-AtmPay';
     private const PAY_CODES = ['OVO', 'DANA', 'LINKAJA', 'BANK', 'QRIS', 'SHOPEEPAY', 'GOPAY'];
     private $code = 'AtmPayIdr';
@@ -183,89 +182,6 @@ class AtmPayIdrController extends PayController
         http_response_code(200);
         header('Content-Type: text/plain; charset=utf-8');
         echo $message === 'SUCCESS' ? 'SUCCESS' : 'fail';
-    }
-
-    // 余额入口按有效子账号加载 appId 和密钥，避免使用不属于当前通道的账号。
-    public function queryBalance()
-    {
-        if (!IS_AJAX) {
-            return;
-        }
-        isLogin();
-        $accountId = I('post.id', 0, 'intval');
-        $account = $accountId > 0 ? M('ChannelAccount')->where(['id' => $accountId, 'status' => 1])->find() : [];
-        if (!$account) {
-            $this->ajaxReturn(['status' => 0, 'msg' => '有效代收通道账号不存在']);
-            return;
-        }
-        $config = M('Channel')->where(['id' => $account['channel_id'], 'code' => $this->code, 'status' => 1])->find();
-        if (!$config) {
-            $this->ajaxReturn(['status' => 0, 'msg' => '代收账号不属于当前有效通道']);
-            return;
-        }
-        $config['appid'] = $account['appid'];
-        $config['signkey'] = $account['signkey'];
-        $result = $this->queryBalance2($config);
-        if ($result['resultCode'] !== '0') {
-            $this->ajaxReturn(['status' => 0, 'msg' => $result['msg']]);
-            return;
-        }
-        $balance = htmlspecialchars($result['balance'], ENT_QUOTES, 'UTF-8');
-        $frozen = htmlspecialchars($result['freezeBalance'], ENT_QUOTES, 'UTF-8');
-        $html = <<<HTML
-<style type="text/css">
-table.hovertable {width: 200px;font-family: verdana,arial,sans-serif;font-size:11px;color:#333333;border-width: 1px;border-color: #999999;border-collapse: collapse;}
-table.hovertable th {background-color:#c3dde0;border-width: 1px;padding: 8px;border-style: solid;border-color: #a9c6c9;}
-table.hovertable tr {background-color:#f5f5f5;}
-table.hovertable td {border-width: 1px;padding: 8px;border-style: solid;border-color: #a9c6c9;}
-</style>
-<table class="hovertable">
-<tr><th>说明</th><th>值</th></tr>
-<tr onmouseout="this.style.backgroundColor='#f5f5f5';" onmouseover="this.style.backgroundColor='#009688';"><td>可用余额</td><td><b>$balance IDR</b></td></tr>
-<tr onmouseout="this.style.backgroundColor='#f5f5f5';" onmouseover="this.style.backgroundColor='#009688';"><td>冻结金额</td><td><b>$frozen IDR</b></td></tr>
-</table>
-HTML;
-        $this->ajaxReturn(['status' => 1, 'msg' => '成功', 'data' => $html]);
-    }
-
-    public function queryBalance2($config)
-    {
-        if ($this->isDirectAction(__FUNCTION__)) {
-            return ['resultCode' => '1', 'msg' => '请通过后台余额入口查询'];
-        }
-        $appId = $this->appId($config['appid'] ?? null);
-        $secret = $config['signkey'] ?? null;
-        $gateway = $this->endpoint($config['gateway'] ?? $config['serverreturn'] ?? '', self::BALANCE_PATH);
-        if ($appId === null || !is_string($secret) || $secret === '' || $gateway === '') {
-            return ['resultCode' => '1', 'msg' => 'AtmPay 余额配置不完整'];
-        }
-        $request = ['appId' => $appId, 'timestamp' => $this->timestamp()];
-        $request['sign'] = $this->sign($request, $secret);
-        log_place_order($this->code . '_queryBalance', '余额查询----提交',
-            json_encode($request, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-        log_place_order($this->code . '_queryBalance', '余额查询----提交地址', $gateway);
-        $http = $this->postJson($gateway, $request);
-        log_place_order($this->code . '_queryBalance', '余额查询----返回', $http['body']);
-        $response = json_decode($http['body'], true);
-        log_place_order($this->code . '_queryBalance', '余额查询----返回状态',
-            json_encode(['http' => $http['http'], 'error' => $http['error']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-        if ($http['error'] !== '' || $http['http'] !== 200 || !is_array($response)) {
-            return ['resultCode' => '1', 'msg' => '余额查询响应异常'];
-        }
-        if (($response['code'] ?? null) !== 1) {
-            return ['resultCode' => '1', 'msg' => is_string($response['msg'] ?? null) ? $response['msg'] : '余额查询失败'];
-        }
-        $data = $response['data'] ?? null;
-        if (!is_array($data) || !$this->validResponseSignature($response, $secret)
-            || (isset($data['appId']) && $data['appId'] !== $appId)) {
-            return ['resultCode' => '1', 'msg' => '余额响应校验失败'];
-        }
-        $available = $this->fromMinorAmount($data['availableBalance'] ?? null);
-        $frozen = $this->fromMinorAmount($data['frozenAmount'] ?? null);
-        if ($available === '' || $frozen === '') {
-            return ['resultCode' => '1', 'msg' => '余额金额格式无效'];
-        }
-        return ['resultCode' => '0', 'balance' => $available, 'freezeBalance' => $frozen, 'currency' => 'IDR'];
     }
 
     protected function readRequestData()
@@ -535,11 +451,6 @@ HTML;
         }
         $value = str_pad($value, 3, '0', STR_PAD_LEFT);
         return substr($value, 0, -2) . '.' . substr($value, -2);
-    }
-
-    private function isDirectAction($action): bool
-    {
-        return PHP_SAPI !== 'cli' && defined('ACTION_NAME') && strcasecmp(ACTION_NAME, $action) === 0;
     }
 
 }

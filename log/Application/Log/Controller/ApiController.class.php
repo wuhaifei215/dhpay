@@ -150,7 +150,9 @@ class ApiController extends Controller
         // if (!$this->oper_param) {
         //     $this->showmessage('请求参数异常！');
         // }
-        $this->json_result = I("request.json_result");
+        // 上游原始报文是字符串，入库前不做 HTML 转义。
+        $rawResult = I("request.json_result", '', '');
+        $this->json_result = is_string($rawResult) ? $rawResult : I("request.json_result");
         // if (!$this->json_result) {
         //     $this->showmessage('返回参数异常！');
         // }
@@ -264,6 +266,18 @@ class ApiController extends Controller
         $this->getReceipt();
         $log_data = $this->ReceiptLogmodel->table($this->tableName)->where($where)->select();
         if(!empty($log_data)){
+            // 兼容过去被转义后再次 JSON 编码的返回报文。
+            foreach ($log_data as &$entry) {
+                $encoded = json_decode($entry['json_result'] ?? '', true);
+                if (is_string($encoded) && strpos($encoded, '&quot;') !== false) {
+                    $raw = html_entity_decode($encoded, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                    $parsed = json_decode($raw, true);
+                    if (json_last_error() === JSON_ERROR_NONE && is_array($parsed)) {
+                        $entry['json_result'] = $raw;
+                    }
+                }
+            }
+            unset($entry);
             return $log_data;
         }
     }
@@ -281,7 +295,7 @@ class ApiController extends Controller
             'oper_url' => $this->oper_url,      //请求URL
             'oper_ip' => $this->oper_ip,        //主机地址
             'oper_param' => json_encode($this->oper_param, 320),      //请求参数
-            'json_result' => json_encode($this->json_result, 320),    //返回参数
+            'json_result' => is_string($this->json_result) ? $this->json_result : json_encode($this->json_result, 320),    //返回参数
             'status' => $this->status,      //操作状态（0正常 1异常）
             'error_msg' => $this->error_msg,    //错误消息
             'cost_time' => $this->cost_time,
@@ -306,7 +320,7 @@ class ApiController extends Controller
             'oper_url' => $this->oper_url,      //请求URL
             'oper_ip' => $this->oper_ip,        //主机地址
             'oper_param' => json_encode($this->oper_param, 320),      //请求参数
-            'json_result' => json_encode($this->json_result, 320),    //返回参数
+            'json_result' => is_string($this->json_result) ? $this->json_result : json_encode($this->json_result, 320),    //返回参数
             'status' => $this->status,      //操作状态（0正常 1异常）
             'error_msg' => json_encode($this->error_msg, 320),    //错误消息
             'create_time' => date('Y-m-d H:i:s'),       //创建时间

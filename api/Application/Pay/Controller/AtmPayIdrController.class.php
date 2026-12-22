@@ -150,7 +150,8 @@ class AtmPayIdrController extends PayController
             } elseif (!is_string($payload['sysOrderNo'] ?? null) || $payload['sysOrderNo'] === ''
                 || !is_string($payload['timestamp'] ?? null) || !preg_match('/\A[0-9]{13}\z/', $payload['timestamp'])
                 || !in_array($payload['status'] ?? null, ['1', '2', '3'], true)
-                || $this->orderPayCode($order) === '' || ($payload['payCode'] ?? null) !== $this->orderPayCode($order)
+                || $this->orderPayCode($order) === ''
+                || (array_key_exists('payCode', $payload) && $payload['payCode'] !== $this->orderPayCode($order))
                 || $this->fromMinorAmount($payload['amount'] ?? null) === ''
                 || $this->canonicalMinor($payload['amount']) !== $this->toMinorAmount($order['pay_amount'] ?? null)
                 || (isset($payload['appId']) && $payload['appId'] !== $this->appId($order['account'] ?? null))

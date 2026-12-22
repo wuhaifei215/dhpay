@@ -61,26 +61,26 @@ class AtmPayBrlController extends PayController
         $firstNames = ['Lucas', 'Gabriel', 'Bruno', 'Rafael', 'Marcos', 'Felipe', 'Joao', 'Pedro'];
         $lastNames = ['Silva', 'Santos', 'Oliveira', 'Souza', 'Pereira', 'Costa', 'Almeida', 'Ribeiro'];
         $areaCodes = ['11', '21', '31', '41', '51', '61', '71', '81', '85'];
-        $request = [
+        $params = array(
             'appId' => $appId,
             'orderNo' => $order['orderid'],
             'amount' => $amount,
+            'notifyUrl' => $notifyUrl,
             'name' => $firstNames[random_int(0, count($firstNames) - 1)] . ' ' . $lastNames[random_int(0, count($lastNames) - 1)],
             'phone' => '55' . $areaCodes[random_int(0, count($areaCodes) - 1)] . '9' . (string)random_int(10000000, 99999999),
             'email' => 'br' . bin2hex(random_bytes(8)) . '@example.com',
             'minLevel' => '3',
-            'notifyUrl' => $notifyUrl,
             'timestamp' => $this->timestamp(),
-        ];
+        );
         if ($cpf !== '') {
-            $request['cpf'] = $cpf;
+            $params['cpf'] = $cpf;
         }
-        $request['sign'] = $this->sign($request, $secret);
+        $params['sign'] = $this->sign($params, $secret);
         log_place_order($this->code, $order['orderid'] . '----网关配置', (string)$order['gateway']);
-        log_place_order($this->code, $order['orderid'] . '----提交', json_encode($request, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        log_place_order($this->code, $order['orderid'] . '----提交', json_encode($params, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         log_place_order($this->code, $order['orderid'] . '----提交地址', $gateway);
         $beginTime = microtime(true);
-        $http = $this->postJson($gateway, $request);
+        $http = $this->postJson($gateway, $params);
         $response = json_decode($http['body'], true);
         $result = $this->buildPayResult($response, $http, $orderid, $order, $site);
         if (($result['out_trade_id'] ?? null) === $order['orderid']) {
@@ -104,7 +104,7 @@ class AtmPayBrlController extends PayController
         try {
             if (function_exists('logApiAddReceipt')) {
                 logApiAddReceipt('订单提交上游' . $this->code, __METHOD__, $order['orderid'], $order['out_trade_id'],
-                    $gateway, $request, $result, (int)((microtime(true) - $beginTime) * 1000), '0', '1', '2');
+                    $gateway, $params, $result, (int)((microtime(true) - $beginTime) * 1000), '0', '1', '2');
             }
         } catch (\Throwable $exception) {
             log_place_order($this->code, $order['orderid'] . '----日志异常', '上游请求日志保存失败');

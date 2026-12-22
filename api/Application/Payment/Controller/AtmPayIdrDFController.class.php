@@ -102,6 +102,7 @@ class AtmPayIdrDFController extends PaymentController
         $orderid = isset($data['orderNo']) && is_string($data['orderNo']) ? $data['orderNo'] : '';
         $reply = 'fail';
         $message = '回调参数或订单不存在';
+        $ipRejected = false;
         $locked = false;
         try {
             $local = $this->findOrder($orderid);
@@ -110,8 +111,11 @@ class AtmPayIdrDFController extends PaymentController
             if (!$order || !$config || ($order['code'] ?? '') !== $this->code
                 || (string)($order['df_id'] ?? '') !== (string)($config['id'] ?? '')) {
                 $message = '本地订单或代付配置不存在/通道不匹配';
-            } elseif (!empty($config['notifyip']) && !$this->verifyNotifyIp($config['notifyip'], $orderid)) {
-                $message = '回调 IP 校验失败';
+            } elseif (!empty($config['notifyip']) && $this->verifyNotifyIp($config['notifyip'], $orderid) !== true) {
+                $ipRejected = true;
+                $clientIp = $this->getClientIp();
+                log_place_order($this->code . '_notifyurl', $orderid . '----IP异常', $clientIp);
+                $message = 'IP异常:' . $clientIp;
             } elseif (!$this->verifySign($data, $config['signkey'] ?? '') || !$this->validOrderData($data, $order, $config, true)) {
                 $message = '回调验签失败或订单信息不匹配';
             } else {
@@ -167,7 +171,7 @@ class AtmPayIdrDFController extends PaymentController
         $logData = $this->businessLogData($data, ['orderNo', 'sysOrderNo', 'status', 'amount', 'payCode', 'timestamp']);
         log_place_order($this->code . '_notifyurl', $orderid . '----处理结果', $message);
         try {
-            logApiAddNotify($orderid, 1, $logData, $reply);
+            logApiAddNotify($orderid, 1, $logData, $ipRejected ? $message : $reply);
         } catch (\Exception $exception) {
             log_place_order($this->code . '_notifyurl', $orderid . '----日志异常', '通知接口日志写入失败');
         }
@@ -559,13 +563,6 @@ class AtmPayIdrDFController extends PaymentController
     private function responseMessage(array $response): string
     {
         return isset($response['msg']) && is_string($response['msg']) ? $response['msg'] : '上游返回失败';
-    }
-
-    protected function getClientIp()
-    {
-        // 反向代理须在 Web 服务器层验证来源后映射 REMOTE_ADDR，不直接信任客户端转发头。
-        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
-        return is_string($ip) && filter_var($ip, FILTER_VALIDATE_IP) !== false ? $ip : '';
     }
 
     private function isDirectAction($action): bool

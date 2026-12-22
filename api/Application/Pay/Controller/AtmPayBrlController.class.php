@@ -129,8 +129,10 @@ class AtmPayBrlController extends PayController
             $order = $this->findOrder($orderid);
             if (!$order) {
                 $message = '本地订单不存在或通道不匹配';
-            } elseif (!$this->verifyIpWhitelist($order['channel_id'], $orderid)) {
-                $message = '回调IP校验失败';
+            } elseif ($this->verifyIpWhitelist($order['channel_id'], $orderid) !== true) {
+                $clientIp = $this->getClientIp();
+                log_place_order($this->code . '_notifyurl', $orderid . '----IP异常', $clientIp);
+                $message = 'IP异常:' . $clientIp;
             } elseif (!$this->verifySign($payload, $order['key'] ?? null)) {
                 $message = '回调验签失败';
             } elseif (!is_string($payload['sysOrderNo'] ?? null) || $payload['sysOrderNo'] === ''
@@ -292,13 +294,6 @@ HTML;
             return '查单响应与本地订单不一致或验签失败';
         }
         return $data['status'] === '2' ? 1 : ($data['status'] === '3' ? '上游订单支付失败' : '上游订单仍在处理中');
-    }
-
-    protected function getClientIp()
-    {
-        // 反向代理应在 Web 服务器层按可信来源映射真实 IP，不能直接信任请求头。
-        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
-        return is_string($ip) && filter_var($ip, FILTER_VALIDATE_IP) !== false ? $ip : '';
     }
 
     protected function readRequestData()

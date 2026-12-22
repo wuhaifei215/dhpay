@@ -4,7 +4,6 @@ namespace Pay\Controller;
 
 class AtmPayBrlController extends PayController
 {
-    private const QUERY_PATH = '/exposed/v1/query/deposit';
     private const BALANCE_PATH = '/exposed/v1/query/balance';
     private $code = 'AtmPayBrl';
     private $requestBody = '';
@@ -250,50 +249,6 @@ HTML;
         }
         return ['resultCode' => '0', 'balance' => $available, 'freezeBalance' => $frozen,
             'unsettledAmount' => $unsettled, 'currency' => 'BRL'];
-    }
-
-    // 仅供现有补单流程确认成功，不直接在查单入口入账。
-    public function queryOrder($orderid, $memberid, $key)
-    {
-        $order = $this->findOrder($orderid);
-        if (!$order) {
-            return '本地订单不存在或通道不匹配';
-        }
-        $channel = M('Channel')->where(['id' => $order['channel_id'], 'code' => $this->code])->find();
-        $gateway = $this->endpoint($channel['gateway'] ?? '', self::QUERY_PATH);
-        $appId = $this->appId($order['account'] ?? null);
-        $secret = $order['key'] ?? null;
-        if ($appId === null || !is_string($secret) || $secret === '' || $gateway === '') {
-            return 'AtmPay 查单配置不完整';
-        }
-        $request = ['appId' => $appId, 'orderNo' => $orderid, 'timestamp' => $this->timestamp()];
-        $request['sign'] = $this->sign($request, $secret);
-        log_place_order($this->code . '_queryOrder', $orderid . '----提交',
-            json_encode($request, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-        log_place_order($this->code . '_queryOrder', $orderid . '----提交地址', $gateway);
-        $http = $this->postJson($gateway, $request);
-        log_place_order($this->code . '_queryOrder', $orderid . '----返回', $http['body']);
-        $response = json_decode($http['body'], true);
-        log_place_order($this->code . '_queryOrder', $orderid . '----返回状态',
-            json_encode(['http' => $http['http'], 'error' => $http['error']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-        if ($http['error'] !== '' || $http['http'] !== 200 || !is_array($response)) {
-            return '查单响应异常，请使用原订单号确认';
-        }
-        if (($response['code'] ?? null) !== 1) {
-            return is_string($response['msg'] ?? null) ? $response['msg'] : '查单失败';
-        }
-        $data = $response['data'] ?? null;
-        if (!is_array($data) || !$this->validResponseSignature($response, $secret)
-            || ($data['appId'] ?? null) !== $appId || ($data['orderNo'] ?? null) !== $orderid
-            || !is_string($data['sysOrderNo'] ?? null) || $data['sysOrderNo'] === ''
-            || !in_array($data['status'] ?? null, ['1', '2', '3'], true)
-            || $this->fromMinorAmount($data['amount'] ?? null) === ''
-            || $this->canonicalMinor($data['amount']) !== $this->toMinorAmount($order['pay_amount'] ?? null)
-            || (isset($order['three_orderid']) && $order['three_orderid'] !== ''
-                && $data['sysOrderNo'] !== (string)$order['three_orderid'])) {
-            return '查单响应与本地订单不一致或验签失败';
-        }
-        return $data['status'] === '2' ? 1 : ($data['status'] === '3' ? '上游订单支付失败' : '上游订单仍在处理中');
     }
 
     protected function readRequestData()

@@ -61,7 +61,7 @@ class AtmPayBrlController extends PayController
         $firstNames = ['Lucas', 'Gabriel', 'Bruno', 'Rafael', 'Marcos', 'Felipe', 'Joao', 'Pedro'];
         $lastNames = ['Silva', 'Santos', 'Oliveira', 'Souza', 'Pereira', 'Costa', 'Almeida', 'Ribeiro'];
         $areaCodes = ['11', '21', '31', '41', '51', '61', '71', '81', '85'];
-        $params = array(
+        $native = array(
             'appId' => $appId,
             'orderNo' => $order['orderid'],
             'amount' => $amount,
@@ -73,14 +73,15 @@ class AtmPayBrlController extends PayController
             'timestamp' => $this->timestamp(),
         );
         if ($cpf !== '') {
-            $params['cpf'] = $cpf;
+            $native['cpf'] = $cpf;
         }
-        $params['sign'] = $this->sign($params, $secret);
+        $native['sign'] = $this->sign($native, $secret);
         log_place_order($this->code, $order['orderid'] . '----网关配置', (string)$order['gateway']);
-        log_place_order($this->code, $order['orderid'] . '----提交', json_encode($params, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        log_place_order($this->code, $order['orderid'] . '----提交', json_encode($native, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         log_place_order($this->code, $order['orderid'] . '----提交地址', $gateway);
         $beginTime = microtime(true);
-        $http = $this->postJson($gateway, $params);
+        $http = $this->postJson($gateway, $native);
+        log_place_order($this->code, $order['orderid'] . '----返回', $http['body']);
         $response = json_decode($http['body'], true);
         $result = $this->buildPayResult($response, $http, $orderid, $order, $site);
         if (($result['out_trade_id'] ?? null) === $order['orderid']) {
@@ -98,13 +99,12 @@ class AtmPayBrlController extends PayController
         if ($result['status'] !== 'success') {
             log_place_order($this->code, $order['orderid'] . '----提交异常', (string)($result['msg'] ?? '下单失败'));
         }
-        log_place_order($this->code, $order['orderid'] . '----返回', $http['body']);
         log_place_order($this->code, $order['orderid'] . '----返回状态',
             json_encode(['http' => $http['http'], 'error' => $http['error']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         try {
             if (function_exists('logApiAddReceipt')) {
                 logApiAddReceipt('订单提交上游' . $this->code, __METHOD__, $order['orderid'], $order['out_trade_id'],
-                    $gateway, $params, $result, (int)((microtime(true) - $beginTime) * 1000), '0', '1', '2');
+                    $gateway, $native, $http['body'], (int)((microtime(true) - $beginTime) * 1000), '0', '1', '2');
             }
         } catch (\Throwable $exception) {
             log_place_order($this->code, $order['orderid'] . '----日志异常', '上游请求日志保存失败');
@@ -225,8 +225,8 @@ HTML;
             json_encode($request, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         log_place_order($this->code . '_queryBalance', '余额查询----提交地址', $gateway);
         $http = $this->postJson($gateway, $request);
-        $response = json_decode($http['body'], true);
         log_place_order($this->code . '_queryBalance', '余额查询----返回', $http['body']);
+        $response = json_decode($http['body'], true);
         log_place_order($this->code . '_queryBalance', '余额查询----返回状态',
             json_encode(['http' => $http['http'], 'error' => $http['error']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         if ($http['error'] !== '' || $http['http'] !== 200 || !is_array($response)) {
@@ -270,8 +270,8 @@ HTML;
             json_encode($request, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         log_place_order($this->code . '_queryOrder', $orderid . '----提交地址', $gateway);
         $http = $this->postJson($gateway, $request);
-        $response = json_decode($http['body'], true);
         log_place_order($this->code . '_queryOrder', $orderid . '----返回', $http['body']);
+        $response = json_decode($http['body'], true);
         log_place_order($this->code . '_queryOrder', $orderid . '----返回状态',
             json_encode(['http' => $http['http'], 'error' => $http['error']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         if ($http['error'] !== '' || $http['http'] !== 200 || !is_array($response)) {

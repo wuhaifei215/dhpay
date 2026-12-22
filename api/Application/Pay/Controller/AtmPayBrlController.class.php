@@ -7,6 +7,7 @@ class AtmPayBrlController extends PayController
     private const QUERY_PATH = '/exposed/v1/query/deposit';
     private const BALANCE_PATH = '/exposed/v1/query/balance';
     private $code = 'AtmPayBrl';
+    private $requestBody = '';
 
     public function __construct()
     {
@@ -40,15 +41,18 @@ class AtmPayBrlController extends PayController
         $site = !empty($order['unlockdomain']) ? rtrim($order['unlockdomain'], '/') . '/' : $this->_site;
         $notifyUrl = $site . 'Pay_' . $this->code . '_notifyurl.html';
         if ($amount === '' || $amount === '0' || !$this->validOrderNo($order['orderid'] ?? null)) {
+            log_place_order($this->code, $order['orderid'] . '----提交异常', '代收金额或订单号格式错误');
             $this->showmessage('代收金额或订单号格式错误，金额须大于零且最多两位小数');
             return;
         }
         if ($cpf === null) {
+            log_place_order($this->code, $order['orderid'] . '----提交异常', 'CPF 格式错误');
             $this->showmessage('CPF 如填写须为11位数字');
             return;
         }
         if ($appId === null || !is_string($secret) || $secret === '' || $gateway === ''
             || !$this->validHttpUrl($notifyUrl) || parse_url($notifyUrl, PHP_URL_FRAGMENT) !== null) {
+            log_place_order($this->code, $order['orderid'] . '----提交异常', 'AtmPay 代收配置不完整');
             $this->showmessage('AtmPay 代收配置不完整');
             return;
         }
@@ -72,10 +76,13 @@ class AtmPayBrlController extends PayController
             $request['cpf'] = $cpf;
         }
         $request['sign'] = $this->sign($request, $secret);
+        log_place_order($this->code, $order['orderid'] . '----网关配置', (string)$order['gateway']);
+        log_place_order($this->code, $order['orderid'] . '----提交', json_encode($request, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        log_place_order($this->code, $order['orderid'] . '----提交地址', $gateway);
         $beginTime = microtime(true);
         $http = $this->postJson($gateway, $request);
         $response = json_decode($http['body'], true);
-        $result = $this->buildPayResult($response, $http, $orderid, $order);
+        $result = $this->buildPayResult($response, $http, $orderid, $order, $site);
         if (($result['out_trade_id'] ?? null) === $order['orderid']) {
             try {
                 if (!$this->rememberUpstreamOrder($order['orderid'], $response['data']['sysOrderNo'])) {
@@ -88,15 +95,17 @@ class AtmPayBrlController extends PayController
             }
         }
 
-        // 只记核账字段，不写入签名、密钥、付款人资料或完整支付载荷。
-        $logRequest = array_intersect_key($request, array_flip(['appId', 'orderNo', 'amount', 'minLevel', 'timestamp']));
-        $logResult = $this->responseLog($response, $http);
-        $logResult['local_status'] = $result['status'];
-        log_place_order($this->code, $order['orderid'] . '----提交', json_encode($logRequest, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-        log_place_order($this->code, $order['orderid'] . '----返回', json_encode($logResult, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        if ($result['status'] !== 'success') {
+            log_place_order($this->code, $order['orderid'] . '----提交异常', (string)($result['msg'] ?? '下单失败'));
+        }
+        log_place_order($this->code, $order['orderid'] . '----返回', $http['body']);
+        log_place_order($this->code, $order['orderid'] . '----返回状态',
+            json_encode(['http' => $http['http'], 'error' => $http['error']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         try {
-            logApiAddReceipt('订单提交上游' . $this->code, __METHOD__, $order['orderid'], $order['out_trade_id'],
-                $gateway, $logRequest, $logResult, floor((microtime(true) - $beginTime) * 1000), '0', '1', '2');
+            if (function_exists('logApiAddReceipt')) {
+                logApiAddReceipt('订单提交上游' . $this->code, __METHOD__, $order['orderid'], $order['out_trade_id'],
+                    $gateway, $request, $result, (int)((microtime(true) - $beginTime) * 1000), '0', '1', '2');
+            }
         } catch (\Throwable $exception) {
             log_place_order($this->code, $order['orderid'] . '----日志异常', '上游请求日志保存失败');
         }
@@ -145,16 +154,13 @@ class AtmPayBrlController extends PayController
         } catch (\Throwable $exception) {
             $message = '本地订单处理异常，等待回调重试';
         }
-        $logData = [];
-        foreach (['orderNo', 'sysOrderNo', 'status', 'amount', 'timestamp'] as $field) {
-            if (isset($payload[$field]) && is_string($payload[$field])) {
-                $logData[$field] = $payload[$field];
-            }
-        }
         $logOrderid = $this->validOrderNo($orderid) ? $orderid : '';
-        log_place_order($this->code . '_notifyurl', $logOrderid, $message);
+        log_place_order($this->code . '_notifyurl', $logOrderid . '----回调', $this->requestBody);
+        log_place_order($this->code . '_notifyurl', $logOrderid . '----处理结果', $message);
         try {
-            logApiAddNotify($logOrderid, 0, $logData, $message);
+            if (function_exists('logApiAddNotify')) {
+                logApiAddNotify($logOrderid, 0, $payload, $message === 'SUCCESS' ? 'success' : $message);
+            }
         } catch (\Throwable $exception) {
             log_place_order($this->code . '_notifyurl', $logOrderid, '回调日志保存失败');
         }
@@ -215,9 +221,14 @@ HTML;
         }
         $request = ['appId' => $appId, 'timestamp' => $this->timestamp()];
         $request['sign'] = $this->sign($request, $secret);
+        log_place_order($this->code . '_queryBalance', '余额查询----提交',
+            json_encode($request, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        log_place_order($this->code . '_queryBalance', '余额查询----提交地址', $gateway);
         $http = $this->postJson($gateway, $request);
         $response = json_decode($http['body'], true);
-        log_place_order($this->code . '_queryBalance', '余额查询', json_encode($this->responseLog($response, $http), JSON_UNESCAPED_UNICODE));
+        log_place_order($this->code . '_queryBalance', '余额查询----返回', $http['body']);
+        log_place_order($this->code . '_queryBalance', '余额查询----返回状态',
+            json_encode(['http' => $http['http'], 'error' => $http['error']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         if ($http['error'] !== '' || $http['http'] !== 200 || !is_array($response)) {
             return ['resultCode' => '1', 'msg' => '余额查询响应异常'];
         }
@@ -255,9 +266,14 @@ HTML;
         }
         $request = ['appId' => $appId, 'orderNo' => $orderid, 'timestamp' => $this->timestamp()];
         $request['sign'] = $this->sign($request, $secret);
+        log_place_order($this->code . '_queryOrder', $orderid . '----提交',
+            json_encode($request, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        log_place_order($this->code . '_queryOrder', $orderid . '----提交地址', $gateway);
         $http = $this->postJson($gateway, $request);
         $response = json_decode($http['body'], true);
-        log_place_order($this->code . '_queryOrder', $orderid, json_encode($this->responseLog($response, $http), JSON_UNESCAPED_UNICODE));
+        log_place_order($this->code . '_queryOrder', $orderid . '----返回', $http['body']);
+        log_place_order($this->code . '_queryOrder', $orderid . '----返回状态',
+            json_encode(['http' => $http['http'], 'error' => $http['error']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         if ($http['error'] !== '' || $http['http'] !== 200 || !is_array($response)) {
             return '查单响应异常，请使用原订单号确认';
         }
@@ -287,7 +303,8 @@ HTML;
 
     protected function readRequestData()
     {
-        $data = json_decode(file_get_contents('php://input'), true);
+        $this->requestBody = (string)file_get_contents('php://input');
+        $data = json_decode($this->requestBody, true);
         return is_array($data) ? $data : [];
     }
 
@@ -377,7 +394,7 @@ HTML;
         return true;
     }
 
-    private function buildPayResult($response, array $http, $orderid, array $order): array
+    private function buildPayResult($response, array $http, $orderid, array $order, $site): array
     {
         if ($http['error'] !== '' || $http['http'] !== 200 || !is_array($response)) {
             return ['status' => 'error', 'msg' => '下单结果待确认，请使用原订单号查单确认'];
@@ -397,6 +414,16 @@ HTML;
         }
         $payUrl = $this->validHttpUrl($data['payUrl'] ?? null) ? $data['payUrl'] : '';
         $payRaw = $data['payRaw'] ?? '';
+        if ($payRaw !== '') {
+            // 与 DoPay 巴西代收一致，优先在本站展示可复制的 PIX 二维码。
+            $localPayUrl = $site . 'PayPage/Index.html?sid=' . rawurlencode($order['orderid'])
+                . '&datetime=' . rawurlencode($order['datetime'])
+                . '&amount=' . rawurlencode($order['amount'])
+                . '&qrcode=' . rawurlencode($payRaw);
+            if ($this->validHttpUrl($localPayUrl)) {
+                $payUrl = $localPayUrl;
+            }
+        }
         if ($payUrl === '' && $payRaw === '') {
             return ['status' => 'error', 'msg' => '上游订单已受理，支付信息尚未分配，请使用原订单号查单确认',
                 'pay_orderid' => $orderid, 'out_trade_id' => $order['orderid']];
@@ -571,21 +598,4 @@ HTML;
         return PHP_SAPI !== 'cli' && defined('ACTION_NAME') && strcasecmp(ACTION_NAME, $action) === 0;
     }
 
-    private function responseLog($response, array $http): array
-    {
-        $log = ['http' => $http['http'], 'network_error' => $http['error'] !== ''];
-        if (!is_array($response)) {
-            return $log;
-        }
-        $log['code'] = is_int($response['code'] ?? null) ? $response['code'] : null;
-        $data = $response['data'] ?? [];
-        if (is_array($data)) {
-            foreach (['appId', 'orderNo', 'sysOrderNo', 'status', 'amount'] as $field) {
-                if (isset($data[$field]) && is_string($data[$field])) {
-                    $log[$field] = $data[$field];
-                }
-            }
-        }
-        return $log;
-    }
 }

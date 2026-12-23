@@ -57,7 +57,15 @@ class PKRPayPAKDFController extends PaymentController
             // 同步受理（含 PENDING_APPROVAL）不等于到账，终态只由验签回调结算。
             return ['status' => 1, 'msg' => '申请正常，等待回调确认'];
         }
-        // 上游没有稳定的拒单码。重复订单、409、500、超时都可能已经受理，禁止自动退款/改派。
+        // 仅明确的余额不足拒单可进入失败退款流程，其他异常继续待确认。
+        if ($http['error'] === '' && is_array($response)
+            && in_array($response['success'] ?? null, ['0', 0, false], true)
+            && (string)($response['code'] ?? '') === '500'
+            && is_string($response['message'] ?? null)
+            && stripos($response['message'], 'insufficient balance') !== false) {
+            return ['status' => 3, 'msg' => 'Order issue.'];
+        }
+        // 除明确余额不足外，重复订单、409、500、超时都可能已经受理，禁止自动退款/改派。
         $message = isset($response['message']) && is_string($response['message']) ? $response['message'] : '';
         return ['status' => 1, 'msg' => '下单结果待确认，禁止改派，请联系上游核实' . ($message !== '' ? '：' . $message : '')];
     }

@@ -95,9 +95,14 @@ class MCBPayPakEPController extends PayController
             $message = '签名校验失败';
         } else {
             $state = isset($data['orderState']) ? (string)$data['orderState'] : '';
-            // 按业务要求不做金额一致性校验，0/8均使用本地订单现有账务结算。
-            if (in_array($state, ['0', '8'], true)) {
-                if (in_array((string)$order['pay_status'], ['1', '2'], true)) {
+            if ($state === '0') {
+                $receivedAmount = $data['amount'] ?? null;
+                if (!self::amountMatches($receivedAmount, $order['pay_amount'])) {
+                    $message = '实际到账金额异常：' . json_encode([
+                        'amount' => $receivedAmount,
+                        'pay_amount' => $order['pay_amount'],
+                    ], JSON_UNESCAPED_UNICODE);
+                } elseif (in_array((string)$order['pay_status'], ['1', '2'], true)) {
                     $reply = 'success';
                 } else {
                     $updated = $this->EditMoney($orderid, $this->code, 0, isset($data['refNo']) ? $data['refNo'] : '');
@@ -108,6 +113,8 @@ class MCBPayPakEPController extends PayController
                         $message = '本地订单入账未完成，等待重试';
                     }
                 }
+            } elseif ($state === '8') {
+                $message = '状态8金额变动需人工核账';
             } elseif ($state === '1') {
                 $reply = 'success';
             } else {
@@ -138,7 +145,8 @@ class MCBPayPakEPController extends PayController
             && $this->verifySign($data, $order['key'])
             && isset($data['orderNo'], $data['merchNo'], $data['orderState'])
             && (string)$data['orderNo'] === (string)$orderid && (string)$data['merchNo'] === (string)$order['memberid']
-            && in_array((string)$data['orderState'], ['0', '8'], true)) {
+            && (string)$data['orderState'] === '0'
+            && self::amountMatches($data['amount'] ?? null, $order['pay_amount'])) {
             return 1;
         }
         return $http['body'] !== '' ? $http['body'] : '查询失败，订单状态未知';
@@ -191,6 +199,16 @@ class MCBPayPakEPController extends PayController
             && hash_equals($this->sign($data, $key, true), strtoupper($data['sign']));
     }
 
+
+    private static function amountMatches($received, $expected)
+    {
+        if (!is_numeric($received)
+            || !preg_match('/^\d+(?:\.\d{1,4}0*)?\z/', (string)$received)
+            || bccomp((string)$received, (string)$expected, 4) != 0) {
+            return false;
+        }
+        return true;
+    }
 
     private function normalizePhone($phone)
     {

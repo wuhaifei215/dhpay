@@ -111,6 +111,9 @@ class LoginController extends Controller
 
                 //登录后重置session_id
                 session_regenerate_id(true);
+                // 每次登录均需重新完成当前账号的二次验证。
+                session('google_auth', null);
+                session('google_secret_key', null);
                 session('admin_auth', $admin_indo);
                 //session auth
                 ksort($admin_indo); //排序
@@ -167,6 +170,7 @@ class LoginController extends Controller
     {
         session('admin_auth', null);
         session('google_auth', null);
+        session('google_secret_key', null);
         $this->success('正在退出...', '/' . C("LOGINNAME"));
     }
 

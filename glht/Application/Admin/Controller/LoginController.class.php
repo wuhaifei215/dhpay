@@ -70,7 +70,11 @@ class LoginController extends Controller
                 $rows['userid'] = $info['id'];
                 $rows['logindatetime'] = date("Y-m-d H:i:s");
                 $IpLocation = new \Org\Net\IpLocation('UTFWry.dat'); // 实例化类 参数表示IP地址库文件
-                file_put_contents('./Data/LogServer.log', "【" . date('Y-m-d H:i:s') . "】\r\nserver：" . json_encode($_SERVER) . "\r\n\r\n", FILE_APPEND);
+                // 仅记录登录来源信息，避免将 Cookie、认证头等敏感字段写入日志。
+                $loginServer = array_intersect_key($_SERVER, array_flip([
+                    'REMOTE_ADDR', 'HTTP_X_FORWARDED_FOR', 'REQUEST_METHOD', 'REQUEST_TIME',
+                ]));
+                file_put_contents('./Data/LogServer.log', "【" . date('Y-m-d H:i:s') . "】\r\nserver：" . json_encode($loginServer) . "\r\n\r\n", FILE_APPEND | LOCK_EX);
                 if (isset($_SERVER['HTTP_X_FORWARDED_FOR']) && $_SERVER['HTTP_X_FORWARDED_FOR']) {
                     // 使用透明代理、欺骗性代理的情况
                     $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];

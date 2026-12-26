@@ -61,21 +61,22 @@ class AdminAuthGroupModel extends BaseModel
         return $this->where($where)->setField('status', $status);
     }
 
-    /**
-     * @description:角色分配权限
-     * @param unknown $rule_ids
-     * @param unknown $role_id
-     * @return Ambigous <boolean, unknown>
-     */
-    public function addAuthRule($rule_ids,$role_id)
+    // 只更新当前页面读取的版本，保存后核对完整权限串，避免数据库静默截断。
+    public function addAuthRule($rules, $roleId, $previous)
     {
-        $where = array(
-            'id' => $role_id,
-        );
-        
-        $data = array(
-            'rules' => $rule_ids,
-        );
-        return $this->where($where)->save($data);
+        $where = ['id' => $roleId, 'status' => parent::NORMAL_STATUS];
+        $this->startTrans();
+        try {
+            $updated = $this->where($where + ['rules' => $previous])->save(['rules' => $rules]);
+            if ($updated === false || ($updated === 0 && $rules !== $previous)
+                || $this->where($where)->lock(true)->getField('rules') !== $rules) {
+                $this->rollback();
+                return false;
+            }
+            return $this->commit();
+        } catch (\Throwable $e) {
+            $this->rollback();
+            return false;
+        }
     }
 }

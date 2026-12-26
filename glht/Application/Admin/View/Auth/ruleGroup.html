@@ -3,7 +3,7 @@
 	<div class="col-md-12">
 		<div class="ibox-title">权限管理</div>
 		<div class="ibox-content">
-			<form class="layui-form" autocomplete="off">
+			<form class="layui-form" method="post" autocomplete="off">
 				<div class="layui-form-item">
 					<label class="layui-form-label">权限列表：</label>
 					<foreach name="menus" item="vo" key="k">
@@ -27,7 +27,8 @@
 						<button class="layui-btn" lay-submit lay-filter="auth">立即提交</button>
 					</div>
 				</div>
-				<input type="hidden" name="roleid" value="<{$_GET['roleid']|htmlspecialchars}>">
+				<input type="hidden" name="roleid" value="<{$role_id}>">
+				<input type="hidden" name="rules_token" value="<{$rulesToken}>">
 			</form>
 		</div>
 </div>
@@ -61,23 +62,30 @@
             }
         })
         //监听提交
+        var saving = false;
         form.on('submit(auth)', function(data){
-            var menu_ids = data.field;
-            var url = "<{:U('Auth/ruleGroup')}>";
-            $.post(url,menu_ids,function(data){
-                if(data.status == 'error'){
-                    layer.msg(data.msg,{icon: 5});//失败的表情
+            if (saving) return false;
+            var payload = data.field;
+            payload.rule_count = $(data.form).find('input[type=checkbox]:checked').length;
+            if (payload.rule_count === 0) {
+                if (!window.confirm('确认清空该角色的全部权限？')) return false;
+                payload.clear_rules = '1';
+            }
+            saving = true;
+            $.post("<{:U('Auth/ruleGroup')}>", payload, function(result){
+                if (!result || result.status !== 1) {
+                    saving = false;
+                    layer.msg((result && result.msg) || '权限未保存，请刷新后重试', {icon: 5});
                     return;
-                }else{
-                    layer.msg(data.msg, {
-                        icon: 6,//成功的表情
-                        time: 2000 //2秒关闭（如果不配置，默认是3秒）
-                    }, function(){
-                        history.go(-1);
-                    });
                 }
-            })
-            return false;//阻止表单跳转
+                layer.msg(result.msg, {icon: 6, time: 1200}, function(){
+                    history.go(-1);
+                });
+            }, 'json').fail(function(){
+                saving = false;
+                layer.msg('请求失败，请刷新页面核对权限', {icon: 5});
+            });
+            return false;
         });
     });
 </script>

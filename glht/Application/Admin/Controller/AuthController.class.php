@@ -164,41 +164,70 @@ class AuthController extends BaseController
      */
     public function ruleGroup()
     {
-        /* @var $admin_auth_group_model \Admin\Model\AdminAuthGroupModel */
-        $admin_auth_group_model = D('AdminAuthGroup');
-        if(IS_POST){
-            UserLogService::HTwrite(3, '分配角色权限', '分配角色权限');
-            $data = I('post.');
-            $rule_ids = implode(",", $data['menu']);
-            $role_id = $data['roleid'];
-            if(!count($rule_ids)){
-                $this->ajaxReturn(['status'=>0,'msg'=>'请选择需要分配的权限']);
+        $groups = D('AdminAuthGroup');
+        $rawId = IS_POST ? ($_POST['roleid'] ?? '') : ($_GET['roleid'] ?? '');
+        $roleId = is_string($rawId) && preg_match('/^[1-9]\d{0,7}$/D', $rawId) ? (int) $rawId : 0;
+        $role = $roleId ? $groups->findGroup($roleId) : null;
+        if (!$role) {
+            if (IS_POST) {
+                return $this->ajaxReturn(['status' => 0, 'msg' => '角色不存在或已停用']);
             }
-            if($admin_auth_group_model->addAuthRule($rule_ids, $role_id) !== false){
-                UserLogService::HTwrite(3, '分配角色权限成功', '分配角色权限成功');
-                $this->ajaxReturn(['status'=>1,'msg'=>'分配成功']);
-            }else{
-                UserLogService::HTwrite(3, '分配角色权限失败', '分配角色权限失败');
-                $this->ajaxReturn(['status'=>0,'msg'=>'分配失败，请检查']);
-            }
-        }else{
-
-            $role_id = I('get.roleid',0,'intval');
-            /* @var $menu_model \Admin\Model\AdminMenuModel */
-            $menu_model = D('AdminMenu');
-
-            $menus = get_column($menu_model->selectAllMenu(2),2);
-            $role_info = $admin_auth_group_model->findGroup($role_id);
-
-            if($role_info['rules']){
-                $rulesArr = explode(',',$role_info['rules']);
-
-                $this->assign('rulesArr',$rulesArr);
-            }
-            $this->assign('menus',$menus);
-            $this->assign('role_id',$role_id);
-            $this->display();
+            return $this->error('角色不存在或已停用');
         }
+
+        $slot = 'role_rules_' . UID . '_' . $roleId;
+        $rules = (string) $role['rules'];
+        $menuModel = D('AdminMenu');
+        if (!IS_POST) {
+            $menus = $menuModel->selectAllMenu(2);
+            if (!$menus) {
+                return $this->error('权限列表加载失败，请刷新后重试');
+            }
+            $token = bin2hex(random_bytes(32));
+            session($slot, ['token' => $token, 'rules' => $rules]);
+            $this->assign('rulesToken', $token);
+            $this->assign('rulesArr', $rules === '' ? [] : explode(',', $rules));
+            $this->assign('menus', get_column($menus, 2));
+            $this->assign('role_id', $roleId);
+            return $this->display();
+        }
+
+        $ticket = session($slot);
+        $token = $_POST['rules_token'] ?? '';
+        if (empty($ticket['token']) || !is_string($token) || !hash_equals($ticket['token'], $token)
+            || $ticket['rules'] !== $rules) {
+            return $this->ajaxReturn(['status' => 0, 'msg' => '页面已失效或角色权限已更新，请刷新后重试']);
+        }
+
+        // 未勾选的复选框不会随表单提交，只有明确确认后才可清空全部权限。
+        $selected = $_POST['menu'] ?? [];
+        if (!is_array($selected) || ($_POST['rule_count'] ?? '') !== (string) count($selected)) {
+            return $this->ajaxReturn(['status' => 0, 'msg' => '权限列表不完整，请刷新后重试']);
+        }
+        if (!$selected && ($_POST['clear_rules'] ?? '') !== '1') {
+            return $this->ajaxReturn(['status' => 0, 'msg' => '请选择权限或确认清空全部权限']);
+        }
+        $ids = [];
+        foreach ($selected as $id) {
+            if (!is_string($id) || !preg_match('/^[1-9]\d{0,7}$/D', $id)) {
+                return $this->ajaxReturn(['status' => 0, 'msg' => '权限编号无效']);
+            }
+            $ids[$id] = $id;
+        }
+        if ($ids) {
+            $available = $menuModel->selectAllMenu(2);
+            if (!$available || array_diff($ids, array_column($available, 'id'))) {
+                return $this->ajaxReturn(['status' => 0, 'msg' => '权限不存在或已停用，请刷新后重试']);
+            }
+        }
+        $saved = $groups->addAuthRule(implode(',', $ids), $roleId, $rules);
+        if (!$saved) {
+            UserLogService::HTwrite(3, '分配角色权限失败', '角色 ID ' . $roleId);
+            return $this->ajaxReturn(['status' => 0, 'msg' => '权限未保存，请刷新后重试']);
+        }
+        session($slot, null);
+        UserLogService::HTwrite(3, '分配角色权限成功', '角色 ID ' . $roleId . '，权限数 ' . count($ids));
+        return $this->ajaxReturn(['status' => 1, 'msg' => '分配成功']);
     }
 
     /**

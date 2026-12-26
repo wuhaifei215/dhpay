@@ -8,6 +8,20 @@ final class TestOrder
 {
     const MEMBER = '10002';
 
+    // 菜单、表单和提交使用同一规则。改名后旧会话不能继续下单。
+    public static function canAccess()
+    {
+        if (!defined('IS_ROOT') || !IS_ROOT || !defined('UID') || !UID) {
+            return false;
+        }
+        $admin = session('admin_auth');
+        $name = $admin['username'] ?? '';
+        if (($admin['uid'] ?? null) !== UID || !in_array($name, ['hxwx', 'xiaomi'], true)) {
+            return false;
+        }
+        return M('Admin')->where(['id' => UID])->getField('username') === $name;
+    }
+
     // 币种、接口后缀、产品名称。请求不能指定商户、接口地址或密钥。
     private const PRODUCTS = [
         7710 => ['BRL', 'BRL', '巴西H5'],

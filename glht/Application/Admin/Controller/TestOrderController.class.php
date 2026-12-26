@@ -19,6 +19,10 @@ class TestOrderController extends BaseController
     {
         header('Cache-Control: no-store');
         header('X-Frame-Options: SAMEORIGIN');
+        if (!TestOrder::canAccess()) {
+            http_response_code(403);
+            return $this->ajaxReturn(['error' => '无测试下单权限'], 'JSON');
+        }
         $action = $payout ? 'payout' : 'payin';
         $slot = 'test_order_' . UID . '_' . $action;
         if (IS_GET) {

@@ -34,6 +34,10 @@ class AdminAuthGroupAccessModel extends BaseModel
         $admin_menu_model = new AdminMenuModel();
         $menus = $admin_menu_model->getMenus($rules_arr);
 
+        // 测试下单只由专用菜单展示，不接受角色菜单中的重复入口。
+        $menus = array_filter($menus ?: [], static function ($menu) {
+            return !preg_match('~^(?:admin/)?testorder(?:/|$)~i', trim($menu['menu_name'], '/ '));
+        });
         $menus = get_column($menus, 2);
         
         //dump($menus);exit;

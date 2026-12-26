@@ -1,0 +1,134 @@
+<include file="Public/header"/>
+<style>
+    .test-order {max-width:850px;margin:12px auto;background:white;border-top:3px solid #1ab394;padding:24px}
+    .test-order h2 {font-size:21px;font-weight:600;margin:0 0 8px;color:#26394d}
+    .test-order .order-grid {display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}
+    .test-order label {display:block;margin:0;font-weight:500;min-width:0}
+    .test-order .form-control {width:100%;margin-top:6px;height:38px}
+    .test-order .wide {grid-column:1/-1;overflow-wrap:anywhere}
+    .test-order textarea.form-control {height:74px}
+    .test-order .alert {margin:18px 0}
+    .test-order .actions {margin-top:22px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+    .test-order .btn {min-width:150px;padding:10px 18px}
+    .test-order #feedback {overflow-wrap:anywhere}
+    @media(max-width:610px){.test-order .order-grid{grid-template-columns:1fr}.test-order{padding:16px}}
+</style>
+<section class="test-order">
+    <h2><{$title}></h2>
+    <span>测试商户 <strong><{$merchant}></strong> · 商户订单号由系统生成</span>
+    <div class="alert alert-warning">使用正式下单接口。<if condition="$payout">代付可能实际扣款，请核对收款人、账号与金额。<else/>支付完成后可能产生真实交易。</if></div>
+    <form id="test-order" method="post" autocomplete="off">
+        <input type="hidden" name="order_token" value="<{$orderToken}>">
+        <div class="order-grid">
+            <label>通道与币种
+                <select name="bankcode" class="form-control" required>
+                    <foreach name="channels" item="channel" key="code">
+                        <option value="<{$code}>" data-currency="<{$channel[0]}>"><{$code}> · <{$channel[0]}> · <{$channel[2]}></option>
+                    </foreach>
+                </select>
+            </label>
+            <label>订单金额
+                <input name="amount" class="form-control" type="number" min="0.01" max="99999999999.99" step="0.01" placeholder="请输入金额" required>
+            </label>
+            <if condition="$payout">
+                <label>收款人姓名<input class="form-control" name="accountname" required maxlength="128"></label>
+                <label>收款账号<input class="form-control" name="cardnumber" required maxlength="128"></label>
+                <label>代付类型<input class="form-control" name="type" maxlength="128" placeholder="按通道要求填写"></label>
+                <label>银行名称或编码<input class="form-control" name="bankname" maxlength="128"></label>
+                <label>支行或 IFSC<input class="form-control" name="subbranch" maxlength="128"></label>
+                <label class="wide">扩展参数
+                    <textarea class="form-control" name="extends" maxlength="2048" placeholder="巴基斯坦通道请填写 JSON 对象，其他通道按需填写"></textarea>
+                </label>
+            <else/>
+                <label data-only="PKR">CNIC<input class="form-control" name="cnic" maxlength="128" disabled></label>
+                <label data-only="PKR">联系电话<input class="form-control" name="phone" maxlength="128" disabled></label>
+                <label data-only="IDR">真实姓名<input class="form-control" name="real_name" maxlength="128" disabled></label>
+                <label data-only="IDR">银行账号<input class="form-control" name="bank_number" maxlength="128" disabled></label>
+                <label data-only="IDR">银行编码<input class="form-control" name="bank_name" maxlength="128" disabled></label>
+            </if>
+            <div class="wide text-muted">异步通知地址 &nbsp; <{$notifyUrl}></div>
+        </div>
+        <div class="actions">
+            <button class="btn btn-primary" type="submit">确认<{$title}></button>
+            <span id="feedback" role="status" aria-live="polite"></span>
+        </div>
+    </form>
+</section>
+</div>
+<script>
+(function () {
+    const form = document.getElementById('test-order');
+    const fields = form.elements;
+    const button = form.querySelector('button');
+    const feedback = document.getElementById('feedback');
+    const select = fields.bankcode;
+    function updateChannel() {
+        const currency = select.selectedOptions[0].dataset.currency;
+        form.querySelectorAll('[data-only]').forEach(function (label) {
+            const active = label.dataset.only === currency;
+            label.style.display = active ? '' : 'none';
+            label.querySelector('input').disabled = !active;
+            label.querySelector('input').required = active;
+        });
+    }
+    select.addEventListener('change', updateChannel);
+    updateChannel();
+    form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        if (button.disabled) return;
+        let details = '<{$title}> · 商户 <{$merchant}>\n' + select.selectedOptions[0].text + '\n金额 ' + fields.amount.value;
+        if (fields.cardnumber) details += '\n收款人 ' + fields.accountname.value + '\n账号 ' + fields.cardnumber.value;
+        if (!window.confirm(details + '\n将提交到正式接口，确认继续？')) return;
+        const tab = window.open('about:blank', '_blank');
+        feedback.className = 'text-danger';
+        if (!tab) {
+            feedback.textContent = '浏览器已拦截新窗口，请允许弹窗后重试。';
+            return;
+        }
+        tab.opener = null;
+        tab.document.title = '测试下单';
+        tab.document.body.textContent = '正在校验下单信息…';
+        button.disabled = true;
+        feedback.textContent = '';
+        const body = new FormData(form);
+        body.set('confirmed', '1');
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST', credentials: 'same-origin', body: body,
+                headers: {'X-Requested-With': 'XMLHttpRequest'}
+            });
+            const result = await response.json();
+            if (result.token) fields.order_token.value = result.token;
+            if (result.error || !response.ok || !result.fields || !result.url) {
+                tab.close();
+                feedback.textContent = result.error || result.info || '请刷新页面后重新登录。';
+                return;
+            }
+            // 只转交签名后的商户参数，不把后台表单令牌发送到 API。
+            const post = tab.document.createElement('form');
+            post.method = 'post';
+            post.action = result.url;
+            Object.entries(result.fields).forEach(function (entry) {
+                const input = tab.document.createElement('input');
+                input.type = 'hidden';
+                input.name = entry[0];
+                input.value = entry[1];
+                post.appendChild(input);
+            });
+            tab.document.body.textContent = '正在提交订单 ' + result.order;
+            tab.document.body.appendChild(post);
+            post.submit();
+            feedback.className = 'text-success';
+            feedback.textContent = '商户订单号 ' + result.order + '，请在新窗口查看接口结果。';
+            fields.amount.value = '';
+        } catch (error) {
+            tab.close();
+            feedback.textContent = '未能确认提交结果，请先核对订单，再刷新页面。';
+        } finally {
+            button.disabled = false;
+        }
+    });
+})();
+</script>
+</body>
+</html>

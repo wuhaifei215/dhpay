@@ -17,6 +17,15 @@
                     </if>
                 </li>
             </volist>
+            <if condition="IS_ROOT">
+                <li>
+                    <a href="#"><i class="fa fa-flask"></i> <span class="nav-label">测试下单</span><span class="fa arrow"></span></a>
+                    <ul class="nav nav-second-level">
+                        <li><a href="<{:U('TestOrder/payin')}>" class="J_menuItem"><i class="fa fa-arrow-down"></i> 代收测试下单</a></li>
+                        <li><a href="<{:U('TestOrder/payout')}>" class="J_menuItem"><i class="fa fa-arrow-up"></i> 代付测试下单</a></li>
+                    </ul>
+                </li>
+            </if>
         </ul>
     </div>
 </nav>

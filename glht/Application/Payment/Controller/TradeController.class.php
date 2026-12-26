@@ -53,7 +53,13 @@ class TradeController extends CreateDFController
         if (!$this->merchants['df_api']) {
             $this->showmessage('商户未开启此功能！');
         }
-        $ip = $this->tradeClientIp('请求IP地址无效！');
+        if (isset($_SERVER['HTTP_X_FORWARDED_FOR']) && $_SERVER['HTTP_X_FORWARDED_FOR']) {
+            $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
+        } elseif (isset($_SERVER['REMOTE_ADDR']) && $_SERVER['REMOTE_ADDR']) {
+            $ip = $_SERVER['REMOTE_ADDR'];
+        } else {
+            $ip = get_client_ip();
+        }
         $referer = getHttpReferer();
         if ($this->merchants['df_domain'] != '') {
             if (!checkDfDomain($referer, $this->merchants['df_domain'])) {
@@ -177,7 +183,13 @@ class TradeController extends CreateDFController
         if (!$this->merchants['df_api']) {
             $this->showmessage('商户未开启此功能！');
         }
-        $ip = $this->tradeClientIp('请求IP地址无效！');
+        if (isset($_SERVER['HTTP_X_FORWARDED_FOR']) && $_SERVER['HTTP_X_FORWARDED_FOR']) {
+            $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
+        } elseif (isset($_SERVER['REMOTE_ADDR']) && $_SERVER['REMOTE_ADDR']) {
+            $ip = $_SERVER['REMOTE_ADDR'];
+        } else {
+            $ip = get_client_ip();
+        }
         $referer = getHttpReferer();
         if ($this->merchants['df_domain'] != '') {
             if (!checkDfDomain($referer, $this->merchants['df_domain'])) {
@@ -249,7 +261,13 @@ class TradeController extends CreateDFController
         if (!$this->merchants['df_api']) {
             $this->showmessage('商户未开启此功能！');
         }
-        $ip = $this->tradeClientIp('请求IP地址无效！');
+        if (isset($_SERVER['HTTP_X_FORWARDED_FOR']) && $_SERVER['HTTP_X_FORWARDED_FOR']) {
+            $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
+        } elseif (isset($_SERVER['REMOTE_ADDR']) && $_SERVER['REMOTE_ADDR']) {
+            $ip = $_SERVER['REMOTE_ADDR'];
+        } else {
+            $ip = get_client_ip();
+        }
         $referer = getHttpReferer();
         if ($this->merchants['df_domain'] != '') {
             if (!checkDfDomain($referer, $this->merchants['df_domain'])) {

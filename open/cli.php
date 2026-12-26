@@ -7,8 +7,9 @@
  * 也可简写为： php cli.php unfreeze
  */
 
-if (PHP_SAPI != 'cli') {
-    die('cli only!');
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit;
 }
 
 // 检测PHP环境

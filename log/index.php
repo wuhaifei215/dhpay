@@ -18,10 +18,5 @@ define('APP_DEBUG', false);
  */
 define ( 'RUNTIME_PATH', './Runtime/' );
 
-//系统安装及开发模式检测
-if (is_file(APP_PATH. 'Common/Conf/install.lock') === false) {
-    define ( 'BIND_MODULE','Install');
-}
-
 // 引入ThinkPHP入口文件
 require './core/ThinkPHP.php';

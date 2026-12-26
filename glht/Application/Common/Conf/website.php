@@ -17,7 +17,7 @@ return array(
     'WEB_TITLE' => isset($env['WEB_TITLE']) ? $env['WEB_TITLE'] : '',
     'DOMAIN' => isset($env['DOMAIN']) ? $env['DOMAIN'] : '',
     'NOTIFY_DOMAIN' => isset($env['NOTIFY_DOMAIN']) ? $env['NOTIFY_DOMAIN'] : '',
-    'MODULE_ALLOW_LIST'   => array('Home','User',$houtai_name,'Install', 'Weixin','Pay','Cashier','Agent','Payment','Cli'),
+    'MODULE_ALLOW_LIST'   => array('Home','User',$houtai_name,'Weixin','Pay','Cashier','Agent','Payment','Cli'),
     'URL_MODULE_MAP'  => array($houtai_name=>'admin', 'agent'=>'user', $login_name=>'user'),
     'LOGINNAME' => $login_name,
     'HOUTAINAME' => $houtai_name,

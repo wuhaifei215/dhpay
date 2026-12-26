@@ -156,7 +156,7 @@ class SystemController extends BaseController
                 $str .= "\t\treturn array(\n";
                 $str .= "\t\t\t'WEB_TITLE' => '" . $websitename . "',\n";
                 $str .= "\t\t\t'DOMAIN' => '" . $domain . "',\n";
-                $str .= "\t\t\t'MODULE_ALLOW_LIST'   => array('Home','User','" . ucfirst($directory) . "','Install', 'Weixin','Pay','Cashier','Agent','Payment'),\n";
+                $str .= "\t\t\t'MODULE_ALLOW_LIST'   => array('Home','User','" . ucfirst($directory) . "','Weixin','Pay','Cashier','Agent','Payment'),\n";
                 if ($directory != "Admin") {
                     $str .= "\t\t\t'URL_MODULE_MAP'  => array('" . strtolower($directory) . "'=>'admin', 'agent'=>'user', 'user'=>'user'),\n";
                 }

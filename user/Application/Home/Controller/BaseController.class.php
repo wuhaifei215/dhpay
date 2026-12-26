@@ -20,7 +20,7 @@ class BaseController extends Controller
     {
         parent::__construct();
 
-        if (MODULE_NAME != 'Install' && C('LOGINNAME') != trim(__SELF__, '/')) {
+        if (C('LOGINNAME') != trim(__SELF__, '/')) {
             //查询默认的模板，修改前段的模板
             $theme       = M('Template')->where(['is_default' => 1])->getField('theme');
             $this->theme = $theme ? $theme : 'defalut';

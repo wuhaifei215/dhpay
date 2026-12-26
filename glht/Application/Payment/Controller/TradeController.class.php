@@ -7,8 +7,12 @@
  */
 namespace Payment\Controller;
 
+require_once dirname(__DIR__, 4) . '/shared/TradeRequestGuard.php';
+
 class TradeController extends CreateDFController
 {
+    use \Dhpay2\Security\TradeRequestGuard;
+
     public function __construct()
     {
         parent::__construct();
@@ -49,13 +53,7 @@ class TradeController extends CreateDFController
         if (!$this->merchants['df_api']) {
             $this->showmessage('商户未开启此功能！');
         }
-        if (isset($_SERVER['HTTP_X_FORWARDED_FOR']) && $_SERVER['HTTP_X_FORWARDED_FOR']) {
-            $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
-        } elseif (isset($_SERVER['REMOTE_ADDR']) && $_SERVER['REMOTE_ADDR']) {
-            $ip = $_SERVER['REMOTE_ADDR'];
-        } else {
-            $ip = get_client_ip();
-        }
+        $ip = $this->tradeClientIp('请求IP地址无效！');
         $referer = getHttpReferer();
         if ($this->merchants['df_domain'] != '') {
             if (!checkDfDomain($referer, $this->merchants['df_domain'])) {
@@ -79,24 +77,7 @@ class TradeController extends CreateDFController
             'datetime' => $datetime
         ];
 
-        $signature = $this->createSign($this->merchants['apikey'], $request);
-        if ($signature != $sign) {
-            ksort($_POST);
-            $md5str = "";
-            foreach ($_POST as $key => $val) {
-                if (!empty($val) && $key != 'pay_md5sign') {
-                    $md5str = $md5str . $key . "=" . $val . "&";
-                }
-            }
-            // $sign = strtoupper(md5($md5str . "key=" . $this->merchants['apikey']));
-            $result = [
-                '提醒' => '请比对拼接顺序及签名',
-                'POST数据' => $_POST,
-                '拼接顺序' => substr($md5str, 0, strlen($md5str) - 1),
-                // '签名' => $sign,
-            ];
-            $this->showmessage('签名验证失败', $result);
-        }
+        $this->verifyTradeSignature($request, $sign, '签名验证失败');
         $where = [
             'currency' =>$currency,
             'userid' => $user_id,
@@ -196,13 +177,7 @@ class TradeController extends CreateDFController
         if (!$this->merchants['df_api']) {
             $this->showmessage('商户未开启此功能！');
         }
-        if (isset($_SERVER['HTTP_X_FORWARDED_FOR']) && $_SERVER['HTTP_X_FORWARDED_FOR']) {
-            $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
-        } elseif (isset($_SERVER['REMOTE_ADDR']) && $_SERVER['REMOTE_ADDR']) {
-            $ip = $_SERVER['REMOTE_ADDR'];
-        } else {
-            $ip = get_client_ip();
-        }
+        $ip = $this->tradeClientIp('请求IP地址无效！');
         $referer = getHttpReferer();
         if ($this->merchants['df_domain'] != '') {
             if (!checkDfDomain($referer, $this->merchants['df_domain'])) {
@@ -225,24 +200,7 @@ class TradeController extends CreateDFController
             'currency'=>$currency
         ];
 
-        $signature = $this->createSign($this->merchants['apikey'], $request);
-        if ($signature != $sign) {
-            ksort($_POST);
-            $md5str = "";
-            foreach ($_POST as $key => $val) {
-                if (!empty($val) && $key != 'pay_md5sign') {
-                    $md5str = $md5str . $key . "=" . $val . "&";
-                }
-            }
-            // $sign = strtoupper(md5($md5str . "key=" . $this->merchants['apikey']));
-            $result = [
-                '提醒' => '请比对拼接顺序及签名',
-                'POST数据' => $_POST,
-                '拼接顺序' => substr($md5str, 0, strlen($md5str) - 1),
-                // '签名' => $sign,
-            ];
-            $this->showmessage('签名验证失败', $result);
-        }
+        $this->verifyTradeSignature($request, $sign, '签名验证失败');
         $return = [
             'status' => 'success',
             'msg' => '请求成功',
@@ -291,13 +249,7 @@ class TradeController extends CreateDFController
         if (!$this->merchants['df_api']) {
             $this->showmessage('商户未开启此功能！');
         }
-        if (isset($_SERVER['HTTP_X_FORWARDED_FOR']) && $_SERVER['HTTP_X_FORWARDED_FOR']) {
-            $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
-        } elseif (isset($_SERVER['REMOTE_ADDR']) && $_SERVER['REMOTE_ADDR']) {
-            $ip = $_SERVER['REMOTE_ADDR'];
-        } else {
-            $ip = get_client_ip();
-        }
+        $ip = $this->tradeClientIp('请求IP地址无效！');
         $referer = getHttpReferer();
         if ($this->merchants['df_domain'] != '') {
             if (!checkDfDomain($referer, $this->merchants['df_domain'])) {
@@ -321,24 +273,7 @@ class TradeController extends CreateDFController
             'datetime' => $datetime
         ];
 
-        $signature = $this->createSign($this->merchants['apikey'], $request);
-        if ($signature != $sign) {
-            ksort($_POST);
-            $md5str = "";
-            foreach ($_POST as $key => $val) {
-                if (!empty($val) && $key != 'pay_md5sign') {
-                    $md5str = $md5str . $key . "=" . $val . "&";
-                }
-            }
-            // $sign = strtoupper(md5($md5str . "key=" . $this->merchants['apikey']));
-            $result = [
-                '提醒' => '请比对拼接顺序及签名',
-                'POST数据' => $_POST,
-                '拼接顺序' => substr($md5str, 0, strlen($md5str) - 1),
-                // '签名' => $sign,
-            ];
-            $this->showmessage('签名验证失败', $result);
-        }
+        $this->verifyTradeSignature($request, $sign, '签名验证失败');
         $where = [
             'currency'=>$currency,
             'userid' => $user_id,

@@ -308,40 +308,16 @@ class LoginController extends BaseController
 //        }
 //    }
 
-    /**
-     * 用户名验证
-     */
+    // 停用公开账号预检，所有输入均返回相同的拒绝响应，不查询会员表。
     public function checkuser()
     {
-        $username = I("post.username", '', 'trim,string,strip_tags,htmlspecialchars');
-        $userid   = M("Member")->where(['username' => $username])->getField("id");
-        $valid    = true;
-        if ($userid) {
-            $valid = false;
-            echo json_encode(array('valid' => $valid));
-        } else {
-            echo json_encode(array('valid' => $valid));
-        }
+        http_response_code(403);
+        return $this->ajaxReturn(['valid' => false], 'JSON');
     }
 
-    /**
-     * email 验证
-     */
     public function checkemail()
     {
-        $email = I("post.email", '', 'trim,string,strip_tags,htmlspecialchars');
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            echo json_encode(array('valid' => false));
-            die;
-        }
-        $userid = M("Member")->where(array('email' => $email))->getField("id");
-        $valid  = true;
-        if ($userid) {
-            $valid = false;
-            echo json_encode(array('valid' => $valid));
-        } else {
-            echo json_encode(array('valid' => $valid));
-        }
+        return $this->checkuser();
     }
 
     /**

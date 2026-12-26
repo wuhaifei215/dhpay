@@ -46,8 +46,6 @@ class BaseController extends Controller
 
                 'register'               => U('Home/Index/register'), //用户或代理注册检测地址
                 'register_checkRegister' => U('Agent/Login/checkRegister'), //用户或代理注册检测地址
-                'checkuser'              => U('User/Login/checkuser'), //检测是已存在商户
-                'checkemail'             => U('User/Login/checkemail'), //邮箱检测地址
                 'checkinvitecode'        => U('User/Login/checkinvitecode'), //邀请码检测地址
 
                 'verifycode'             => U('Agent/Login/verifycode'), //验证码

@@ -2035,7 +2035,14 @@ class WithdrawalController extends BaseController
                 UserLogService::HTwrite(2, '提现申请提交失败', '表单提交方式，错误原因：未选择请选择代付通道');
                 $this->error('请选择代付通道');
             }
-            $channel = M('pay_for_another')->where(['id' => $channelId])->find();
+            $channel = M('pay_for_another')->where(['id' => $channelId, 'status' => 1])->find();
+            if (!$channel) {
+                $this->error('代付通道不存在或已停用');
+            }
+            $currency = trim($channel['currency'] ?? '');
+            if ($currency === '') {
+                $this->error('所选代付通道未配置币种');
+            }
 
             $data = I('post.item');
             if (empty($data)) {
@@ -2068,6 +2075,7 @@ class WithdrawalController extends BaseController
                     "sqdatetime"   => $time,
                     "status"       => 0,
                     'tkmoney'      => $v['tkmoney'],
+                    'currency'     => $currency,
                     'df_id' => $channel['id'],
                     'code' => $channel['code'],
                     'df_name' => $channel['title'],
